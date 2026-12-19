@@ -18,7 +18,7 @@
 <nav class="nav" id="nav">
 <button class="active" data-page="dashboard">▦ Tableau de bord</button>
 <button data-page="projects">▤ Chantiers</button><button data-page="quotes">▧ Devis & DQE</button>
-<button data-page="expenses">↗ Dépenses</button><button data-page="planning">◷ Planning</button><button data-page="reports">▥ Rapports</button>
+<button data-page="expenses">↗ Dépenses</button><button data-page="planning">◷ Planning</button><button data-page="reports">▥ Rapports</button><button data-page="subscriptions">♛ Abonnements</button>
 </nav>
 <div class="side-foot">Gestion BTP simplifiée<br>© 2026 KINGKAD TECHNOLOGIES<br><span id="saveState">Données enregistrées sur cet appareil</span></div>
 </aside>
@@ -54,6 +54,17 @@
 <section class="section" id="reports">
 <div class="pagehead"><div><h1>Rapports</h1><p>Obtenez une synthèse imprimable de votre activité.</p></div><button class="btn gold" onclick="window.print()">Imprimer / PDF</button></div>
 <div class="panel" id="reportContent"></div>
+</section>
+<section class="section" id="subscriptions">
+<div class="pagehead"><div><h1>Abonnements KINGKAD</h1><p>Choisissez la formule adaptée à votre activité BTP.</p></div></div>
+<div class="notice"><b>Ouverture commerciale en préparation.</b> Les tarifs ci-dessous sont proposés à titre indicatif. Les paiements Wave, Orange Money et Visa ne sont pas encore activés : aucun prélèvement ne sera effectué depuis cette page.</div>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+<div class="card"><div class="metric-label">DÉCOUVERTE</div><div class="metric">Gratuit</div><p class="metric-note">Pour commencer et tester l'outil.</p><ul><li>1 chantier</li><li>1 utilisateur</li><li>Gestion de base</li></ul><span class="pill">Formule gratuite prévue</span></div>
+<div class="card"><div class="metric-label">PROFESSIONNEL</div><div class="metric">5 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 10 chantiers</li><li>3 utilisateurs</li><li>Devis, dépenses, planning et rapports</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
+<div class="card"><div class="metric-label">ENTREPRISE</div><div class="metric">10 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 50 chantiers</li><li>10 utilisateurs</li><li>Suivi avancé et travail en équipe</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
+<div class="card"><div class="metric-label">ENTREPRISE PLUS</div><div class="metric">20 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Chantiers illimités</li><li>Jusqu'à 30 utilisateurs</li><li>Assistance prioritaire prévue</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
+</div>
+<div class="panel"><h3>Moyens de paiement prévus</h3><p>Wave • Orange Money • Visa / Mastercard, via une page de paiement sécurisée du prestataire. Les numéros de téléphone marchands et les identifiants de paiement seront configurés dans l'espace marchand, jamais enregistrés dans le code public.</p></div>
 </section>
 </div></main></div>
 <div id="modal" style="display:none;position:fixed;inset:0;background:#10251dcc;z-index:5;overflow:auto;padding:18px;align-items:center;justify-content:center">
