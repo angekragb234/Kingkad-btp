@@ -17,8 +17,9 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const token = Deno.env.get("CINETPAY_API_TOKEN");
-  if (!supabaseUrl || !anonKey || !token) return json({ error: "Configuration serveur incomplète" }, 503);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !token) return json({ error: "Configuration serveur incomplète" }, 503);
 
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ error: "Connexion requise" }, 401);
@@ -30,16 +31,17 @@ Deno.serve(async (req) => {
   try { input = await req.json(); } catch { return json({ error: "Requête invalide" }, 400); }
   if (!input.organization_id || !input.plan_id) return json({ error: "Organisation et formule requises" }, 400);
 
-  const { data: membership } = await userClient.from("organization_members")
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const { data: membership } = await adminClient.from("organization_members")
     .select("organization_id").eq("organization_id", input.organization_id).eq("user_id", userData.user.id).maybeSingle();
   if (!membership) return json({ error: "Accès refusé à cette organisation" }, 403);
 
-  const { data: plan, error: planError } = await userClient.from("subscription_plans")
+  const { data: plan, error: planError } = await adminClient.from("subscription_plans")
     .select("id,name,monthly_price_xof,active").eq("id", input.plan_id).eq("active", true).single();
   if (planError || !plan || plan.monthly_price_xof <= 0) return json({ error: "Formule payante introuvable" }, 404);
 
   const reference = "KK-" + crypto.randomUUID();
-  const { error: insertError } = await userClient.from("payment_transactions").insert({
+  const { error: insertError } = await adminClient.from("payment_transactions").insert({
     organization_id: input.organization_id, plan_id: plan.id, provider: "cinetpay",
     provider_reference: reference, amount_xof: plan.monthly_price_xof, status: "pending",
   });
@@ -61,7 +63,7 @@ Deno.serve(async (req) => {
 
   const providerBody = await response.json().catch(() => ({}));
   if (!response.ok) {
-    await userClient.from("payment_transactions").update({ status: "failed", provider_payload: providerBody }).eq("provider_reference", reference);
+    await adminClient.from("payment_transactions").update({ status: "failed", provider_payload: providerBody }).eq("provider_reference", reference);
     return json({ error: "Le prestataire n'a pas accepté la demande de paiement", details: providerBody }, 502);
   }
 
@@ -70,7 +72,7 @@ Deno.serve(async (req) => {
     return json({ error: "Réponse du prestataire sans lien de paiement exploitable. Contacter le support technique.", reference }, 502);
   }
 
-  await userClient.from("payment_transactions").update({ checkout_url: checkoutUrl, provider_payload: providerBody })
+  await adminClient.from("payment_transactions").update({ checkout_url: checkoutUrl, provider_payload: providerBody })
     .eq("provider_reference", reference);
   return json({ reference, checkout_url: checkoutUrl, amount_xof: plan.monthly_price_xof, status: "pending" });
 });
