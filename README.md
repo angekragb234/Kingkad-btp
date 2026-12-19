@@ -27,3 +27,22 @@ Cette V1 est un prototype fonctionnel local. Les données restent dans le naviga
 ## Identité
 KINGKAD TECHNOLOGIES — Côte d'Ivoire  
 Slogan : « L'excellence dans chaque projet. »
+
+
+## Préparation SaaS — backend cloud (en cours)
+
+Le dépôt contient maintenant une première base Supabase :
+- schéma PostgreSQL multi-entreprise avec séparation des données par organisation (RLS) ;
+- tables pour chantiers, devis, lignes de devis, dépenses, tâches, abonnements et transactions ;
+- fonction serveur de création d'espace entreprise après authentification ;
+- fonction serveur de démarrage de paiement CinetPay ;
+- secrets serveur documentés dans `.env.example`.
+
+### Configuration à réaliser avant utilisation réelle
+1. Créer un projet Supabase et appliquer `supabase/schema.sql` dans le SQL Editor.
+2. Déployer les fonctions `create-organization` et `create-payment`.
+3. Configurer les secrets Supabase côté serveur : `SUPABASE_SERVICE_ROLE_KEY`, `CINETPAY_API_TOKEN`, `APP_ORIGIN`.
+4. Brancher l'interface web sur Supabase Auth et synchroniser ses données avec les tables cloud.
+5. Terminer et tester le webhook de confirmation CinetPay avant d'activer les abonnements payants.
+
+**Important :** cette base est une préparation technique, pas encore un SaaS commercial opérationnel. L'interface actuelle utilise encore le stockage local. Le webhook de confirmation de paiement n'est pas encore implémenté ; aucune transaction ne doit être considérée comme payée ni aucun abonnement activé automatiquement à ce stade. Les prix insérés dans `subscription_plans` sont des propositions de départ à valider avant commercialisation.
