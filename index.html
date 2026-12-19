@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b24"><meta name="description" content="KINGKAD BTP — Gestion simple et professionnelle de vos chantiers, devis, dépenses et plannings.">
+<title>KINGKAD BTP | Gestion de chantier</title>
+<style>
+:root{--green:#123b2f;--gold:#d5a83d;--ink:#17231e;--muted:#68756e;--bg:#f3f5f2;--line:#e2e8e3;--white:#fff;--red:#b74343}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{display:flex;min-height:100vh}.sidebar{width:245px;background:var(--green);color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:22px}.brand{font-size:21px;font-weight:900;letter-spacing:.5px}.brand span{color:var(--gold)}.tag{font-size:11px;color:#c8d6ce;margin-top:4px}.nav{display:grid;gap:7px}.nav button{border:0;text-align:left;color:#dce7e0;background:transparent;padding:12px;border-radius:9px}.nav button.active,.nav button:hover{background:#ffffff1c;color:white}.side-foot{margin-top:auto;color:#c8d6ce;font-size:11px;line-height:1.6}.main{flex:1;min-width:0}.top{height:72px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px}.top small{color:var(--muted)}.content{padding:28px;max-width:1400px;margin:auto}.pagehead{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:22px}.pagehead h1{font-size:25px;margin:0 0 5px}.pagehead p{margin:0;color:var(--muted);font-size:13px}.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;font-weight:700}.btn.gold{background:var(--gold);color:#17231e}.btn.light{background:#edf2ee;color:var(--green)}.btn.danger{background:#fff0f0;color:var(--red)}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px}.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:25px;font-weight:850;margin:8px 0 3px}.metric-note{font-size:11px;color:var(--muted)}.grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.panel h3{font-size:15px;margin:0 0 16px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-size:11px;font-weight:700}.empty{text-align:center;padding:28px;color:var(--muted);font-size:13px}.pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#eaf2ec;color:var(--green);font-size:11px}.pill.warn{background:#fff3d9;color:#8b6416}.pill.red{background:#fff0f0;color:var(--red)}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:white;color:var(--ink)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.section{display:none}.section.active{display:block}.notice{background:#fff8e8;border:1px solid #f0dfb7;padding:12px 14px;border-radius:9px;font-size:12px;color:#72551b;margin-bottom:16px}.progress{height:7px;background:#edf1ed;border-radius:10px;overflow:hidden}.progress i{display:block;height:100%;background:var(--gold)}.mobile-menu{display:none}
+@media(max-width:850px){.sidebar{width:205px}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.content{padding:20px}.top{padding:0 18px}}
+@media(max-width:620px){.shell{display:block}.sidebar{width:100%;padding:14px 16px;gap:10px}.brand{font-size:18px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.side-foot{display:none}.top{height:52px}.content{padding:16px}.pagehead{align-items:flex-start;flex-direction:column}.pagehead h1{font-size:22px}.cards{gap:9px}.card{padding:13px}.metric{font-size:20px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+<div><div class="brand">KING<span>KAD</span> BTP</div><div class="tag">L'excellence dans chaque projet.</div></div>
+<nav class="nav" id="nav">
+<button class="active" data-page="dashboard">▦ Tableau de bord</button>
+<button data-page="projects">▤ Chantiers</button><button data-page="quotes">▧ Devis & DQE</button>
+<button data-page="expenses">↗ Dépenses</button><button data-page="planning">◷ Planning</button><button data-page="reports">▥ Rapports</button>
+</nav>
+<div class="side-foot">Gestion BTP simplifiée<br>© 2026 KINGKAD TECHNOLOGIES<br><span id="saveState">Données enregistrées sur cet appareil</span></div>
+</aside>
+<main class="main">
+<header class="top"><strong id="topTitle">Tableau de bord</strong><small id="today"></small></header>
+<div class="content">
+<section class="section active" id="dashboard">
+<div class="pagehead"><div><h1>Vue d'ensemble</h1><p>Pilotez vos chantiers depuis un seul espace.</p></div><button class="btn gold" onclick="openForm('project')">+ Nouveau chantier</button></div>
+<div class="cards">
+<div class="card"><div class="metric-label">Chantiers enregistrés</div><div class="metric" id="mProjects">0</div><div class="metric-note">Tous statuts confondus</div></div>
+<div class="card"><div class="metric-label">Budget total</div><div class="metric" id="mBudget">0 F</div><div class="metric-note">Budgets prévisionnels</div></div>
+<div class="card"><div class="metric-label">Dépenses engagées</div><div class="metric" id="mSpent">0 F</div><div class="metric-note">Dépenses saisies</div></div>
+<div class="card"><div class="metric-label">Devis créés</div><div class="metric" id="mQuotes">0</div><div class="metric-note">Devis et estimations</div></div>
+</div>
+<div class="grid2"><div class="panel"><h3>Derniers chantiers</h3><div id="recentProjects"></div></div><div class="panel"><h3>Suivi budgétaire</h3><div id="budgetStatus" class="empty">Ajoutez un chantier pour commencer.</div></div></div>
+</section>
+<section class="section" id="projects">
+<div class="pagehead"><div><h1>Chantiers</h1><p>Centralisez les informations et le budget de vos travaux.</p></div><button class="btn" onclick="openForm('project')">+ Ajouter un chantier</button></div>
+<div class="panel"><div class="table-wrap"><table><thead><tr><th>CHANTIER</th><th>CLIENT</th><th>LOCALITÉ</th><th>BUDGET</th><th>STATUT</th><th>ACTION</th></tr></thead><tbody id="projectsRows"></tbody></table></div></div>
+</section>
+<section class="section" id="quotes">
+<div class="pagehead"><div><h1>Devis & DQE</h1><p>Préparez vos estimations en FCFA avec calcul automatique.</p></div><button class="btn" onclick="openForm('quote')">+ Nouveau devis</button></div>
+<div class="panel"><div class="table-wrap"><table><thead><tr><th>RÉFÉRENCE</th><th>OBJET</th><th>CLIENT</th><th>MONTANT TTC</th><th>DATE</th><th>ACTION</th></tr></thead><tbody id="quotesRows"></tbody></table></div></div>
+</section>
+<section class="section" id="expenses">
+<div class="pagehead"><div><h1>Dépenses</h1><p>Suivez les achats, matériaux et main-d'œuvre.</p></div><button class="btn" onclick="openForm('expense')">+ Saisir une dépense</button></div>
+<div class="panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>CHANTIER</th><th>CATÉGORIE</th><th>LIBELLÉ</th><th>MONTANT</th><th>ACTION</th></tr></thead><tbody id="expensesRows"></tbody></table></div></div>
+</section>
+<section class="section" id="planning">
+<div class="pagehead"><div><h1>Planning</h1><p>Organisez les tâches et les échéances de chantier.</p></div><button class="btn" onclick="openForm('task')">+ Ajouter une tâche</button></div>
+<div class="panel"><div class="table-wrap"><table><thead><tr><th>TÂCHE</th><th>CHANTIER</th><th>DÉBUT</th><th>ÉCHÉANCE</th><th>STATUT</th><th>ACTION</th></tr></thead><tbody id="tasksRows"></tbody></table></div></div>
+</section>
+<section class="section" id="reports">
+<div class="pagehead"><div><h1>Rapports</h1><p>Obtenez une synthèse imprimable de votre activité.</p></div><button class="btn gold" onclick="window.print()">Imprimer / PDF</button></div>
+<div class="panel" id="reportContent"></div>
+</section>
+</div></main></div>
+<div id="modal" style="display:none;position:fixed;inset:0;background:#10251dcc;z-index:5;overflow:auto;padding:18px;align-items:center;justify-content:center">
+<div class="panel" style="width:min(620px,100%);max-height:95vh;overflow:auto">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3 id="formTitle" style="margin:0">Ajouter</h3><button class="btn light" onclick="closeForm()">Fermer ✕</button></div>
+<form id="dataForm"><div id="formFields" class="formgrid"></div><div class="actions"><button class="btn" type="submit">Enregistrer</button><button class="btn light" type="button" onclick="closeForm()">Annuler</button></div></form>
+</div></div>
+<script>
+const KEY='kingkad-btp-v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"projects":[],"quotes":[],"expenses":[],"tasks":[]}');
+let currentForm='';
+const money=n=>new Intl.NumberFormat('fr-FR').format(Number(n)||0)+' FCFA';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render();document.getElementById('saveState').textContent='Enregistré ✓'};
+const empty='<tr><td colspan="6" class="empty">Aucune donnée pour le moment.</td></tr>';
+function go(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.getElementById('topTitle').textContent=document.querySelector('[data-page="'+page+'"]').textContent.trim();if(page==='reports')renderReport()}
+document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
+function openForm(type){currentForm=type;let fields=[],title='';
+const projectOpts=db.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+if(type==='project'){title='Nouveau chantier';fields=[['name','Nom du chantier','text',1],['client','Nom du client','text'],['location','Localité','text'],['budget','Budget prévisionnel (FCFA)','number'],['start','Date de début','date'],['end','Date de fin prévue','date'],['status','Statut','select',['En préparation','En cours','En pause','Terminé']]]}
+if(type==='quote'){title='Créer un devis';fields=[['ref','Référence','text'],['object','Objet du devis','text',1],['client','Client','text'],['project','Chantier lié','select-project'],['qty','Quantité','number'],['unit','Prix unitaire (FCFA)','number'],['tax','TVA (%)','number']]}
+if(type==='expense'){title='Enregistrer une dépense';fields=[['project','Chantier','select-project'],['date','Date','date'],['category','Catégorie','select',['Matériaux','Main-d’œuvre','Transport','Location matériel','Autre']],['label','Désignation','text',1],['amount','Montant (FCFA)','number']]}
+if(type==='task'){title='Ajouter une tâche';fields=[['name','Intitulé de la tâche','text',1],['project','Chantier','select-project'],['start','Date de début','date'],['end','Échéance','date'],['status','Statut','select',['À faire','En cours','Terminée']]]}
+document.getElementById('formTitle').textContent=title;
+document.getElementById('formFields').innerHTML=fields.map(f=>{let [n,l,t,extra]=f,html='';if(t==='select')html='<select name="'+n+'">'+extra.map(v=>'<option>'+v+'</option>').join('')+'</select>';else if(t==='select-project')html='<select name="'+n+'"><option value="">— Aucun —</option>'+projectOpts+'</select>';else html='<input name="'+n+'" type="'+t+'" '+(extra===1?'required':'')+' '+(t==='number'?'min="0" step="any"':'')+'>';return '<div class="field '+(extra===1?'full':'')+'"><label>'+l+'</label>'+html+'</div>'}).join('');
+document.getElementById('modal').style.display='flex';}
+function closeForm(){document.getElementById('modal').style.display='none'}
+document.getElementById('dataForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());d.id=Date.now().toString();if(currentForm==='project')db.projects.push(d);if(currentForm==='quote'){d.total=(Number(d.qty)||0)*(Number(d.unit)||0)*(1+(Number(d.tax)||0)/100);db.quotes.push(d)}if(currentForm==='expense')db.expenses.push(d);if(currentForm==='task')db.tasks.push(d);closeForm();e.target.reset();save()});
+function del(type,id){if(confirm('Supprimer cet élément ?')){db[type]=db[type].filter(x=>x.id!==id);save()}}
+function projectName(id){return db.projects.find(p=>p.id===id)?.name||'—'}
+function render(){let spent=db.expenses.reduce((a,x)=>a+(Number(x.amount)||0),0),budget=db.projects.reduce((a,x)=>a+(Number(x.budget)||0),0);
+mProjects.textContent=db.projects.length;mBudget.textContent=money(budget);mSpent.textContent=money(spent);mQuotes.textContent=db.quotes.length;
+projectsRows.innerHTML=db.projects.length?db.projects.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.client||'—')+'</td><td>'+esc(p.location||'—')+'</td><td>'+money(p.budget)+'</td><td><span class="pill">'+esc(p.status||'En préparation')+'</span></td><td><button class="btn danger" onclick="del(\'projects\',\''+p.id+'\')">Supprimer</button></td></tr>').join(''):empty;
+quotesRows.innerHTML=db.quotes.length?db.quotes.map(q=>'<tr><td>'+esc(q.ref||'DEV-'+q.id.slice(-5))+'</td><td>'+esc(q.object)+'</td><td>'+esc(q.client||'—')+'</td><td><b>'+money(q.total)+'</b></td><td>'+new Date(Number(q.id)).toLocaleDateString('fr-FR')+'</td><td><button class="btn danger" onclick="del(\'quotes\',\''+q.id+'\')">Supprimer</button></td></tr>').join(''):empty;
+expensesRows.innerHTML=db.expenses.length?db.expenses.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(projectName(x.project))+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.label)+'</td><td><b>'+money(x.amount)+'</b></td><td><button class="btn danger" onclick="del(\'expenses\',\''+x.id+'\')">Supprimer</button></td></tr>').join(''):empty;
+tasksRows.innerHTML=db.tasks.length?db.tasks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(projectName(x.project))+'</td><td>'+esc(x.start||'—')+'</td><td>'+esc(x.end||'—')+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td><button class="btn danger" onclick="del(\'tasks\',\''+x.id+'\')">Supprimer</button></td></tr>').join(''):empty;
+recentProjects.innerHTML=db.projects.length?'<div class="table-wrap"><table><tbody>'+db.projects.slice(-5).reverse().map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+money(p.budget)+'</td><td><span class="pill">'+esc(p.status||'En préparation')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucun chantier. Créez votre premier chantier.</div>';
+budgetStatus.innerHTML=budget?'<div style="font-size:12px;color:#68756e;margin-bottom:8px">Dépenses par rapport au budget total</div><div class="metric">'+Math.round(spent/budget*100)+' %</div><div class="progress"><i style="width:'+Math.min(100,spent/budget*100)+'%"></i></div><p style="font-size:12px;color:#68756e">'+money(spent)+' dépensés sur '+money(budget)+'</p>':'<div class="empty">Ajoutez un chantier et son budget pour suivre les dépenses.</div>';
+renderReport()}
+function renderReport(){let budget=db.projects.reduce((a,x)=>a+(+x.budget||0),0),spent=db.expenses.reduce((a,x)=>a+(+x.amount||0),0);reportContent.innerHTML='<h2 style="margin-top:0">KINGKAD BTP — Rapport de gestion</h2><p>Édité le '+new Date().toLocaleDateString('fr-FR')+'</p><hr><p><b>Chantiers :</b> '+db.projects.length+'</p><p><b>Budget prévisionnel total :</b> '+money(budget)+'</p><p><b>Dépenses enregistrées :</b> '+money(spent)+'</p><p><b>Solde budgétaire :</b> '+money(budget-spent)+'</p><p><b>Devis créés :</b> '+db.quotes.length+'</p><p><b>Tâches planifiées :</b> '+db.tasks.length+'</p><hr><h3>Liste des chantiers</h3>'+(db.projects.map(p=>'<p>'+esc(p.name)+' — '+money(p.budget)+' — '+esc(p.status)+'</p>').join('')||'<p>Aucun chantier enregistré.</p>')}
+document.getElementById('today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+render();
+</script>
+</body></html>
