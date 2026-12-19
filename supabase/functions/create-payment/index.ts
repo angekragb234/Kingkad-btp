@@ -1,0 +1,76 @@
+// KINGKAD BTP — server-side CinetPay checkout
+// Deploy as a Supabase Edge Function. Never put CINETPAY_API_TOKEN in browser code.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": Deno.env.get("APP_ORIGIN") ?? "https://angekragb234.github.io",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, "Content-Type": "application/json" },
+  });
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const token = Deno.env.get("CINETPAY_API_TOKEN");
+  if (!supabaseUrl || !anonKey || !token) return json({ error: "Configuration serveur incomplète" }, 503);
+
+  const auth = req.headers.get("Authorization");
+  if (!auth) return json({ error: "Connexion requise" }, 401);
+  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: auth } } });
+  const { data: userData, error: userError } = await userClient.auth.getUser();
+  if (userError || !userData.user) return json({ error: "Session invalide" }, 401);
+
+  let input: { organization_id?: string; plan_id?: string };
+  try { input = await req.json(); } catch { return json({ error: "Requête invalide" }, 400); }
+  if (!input.organization_id || !input.plan_id) return json({ error: "Organisation et formule requises" }, 400);
+
+  const { data: membership } = await userClient.from("organization_members")
+    .select("organization_id").eq("organization_id", input.organization_id).eq("user_id", userData.user.id).maybeSingle();
+  if (!membership) return json({ error: "Accès refusé à cette organisation" }, 403);
+
+  const { data: plan, error: planError } = await userClient.from("subscription_plans")
+    .select("id,name,monthly_price_xof,active").eq("id", input.plan_id).eq("active", true).single();
+  if (planError || !plan || plan.monthly_price_xof <= 0) return json({ error: "Formule payante introuvable" }, 404);
+
+  const reference = "KK-" + crypto.randomUUID();
+  const { error: insertError } = await userClient.from("payment_transactions").insert({
+    organization_id: input.organization_id, plan_id: plan.id, provider: "cinetpay",
+    provider_reference: reference, amount_xof: plan.monthly_price_xof, status: "pending",
+  });
+  if (insertError) return json({ error: "Impossible de créer la transaction" }, 500);
+
+  const origin = Deno.env.get("APP_ORIGIN") ?? "https://angekragb234.github.io/Kingkad-btp";
+  const response = await fetch("https://api.cinetpay.co/v1/payment", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      merchant_transaction_id: reference,
+      amount: plan.monthly_price_xof,
+      currency: "XOF",
+      designation: `Abonnement KINGKAD BTP — ${plan.name}`,
+      success_url: `${origin}/?payment=return&reference=${reference}`,
+      notify_url: `${supabaseUrl}/functions/v1/payment-webhook`,
+    }),
+  });
+
+  const providerBody = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    await userClient.from("payment_transactions").update({ status: "failed", provider_payload: providerBody }).eq("provider_reference", reference);
+    return json({ error: "Le prestataire n'a pas accepté la demande de paiement", details: providerBody }, 502);
+  }
+
+  const checkoutUrl = providerBody.payment_url ?? providerBody.data?.payment_url ?? providerBody.data?.paymentUrl ?? providerBody.checkout_url;
+  if (!checkoutUrl || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
+    return json({ error: "Réponse du prestataire sans lien de paiement exploitable. Contacter le support technique.", reference }, 502);
+  }
+
+  await userClient.from("payment_transactions").update({ checkout_url: checkoutUrl, provider_payload: providerBody })
+    .eq("provider_reference", reference);
+  return json({ reference, checkout_url: checkoutUrl, amount_xof: plan.monthly_price_xof, status: "pending" });
+});
