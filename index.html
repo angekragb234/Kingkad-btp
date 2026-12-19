@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b24"><meta name="description" content="KINGKAD BTP — Gestion simple et professionnelle de vos chantiers, devis, dépenses et plannings.">
+<meta name="theme-color" content="#123b2f"><link rel="manifest" href="./manifest.webmanifest"><meta name="description" content="KINGKAD BTP — Gestion simple et professionnelle de vos chantiers, devis, dépenses et plannings.">
 <title>KINGKAD BTP | Gestion de chantier</title>
 <style>
 :root{--green:#123b2f;--gold:#d5a83d;--ink:#17231e;--muted:#68756e;--bg:#f3f5f2;--line:#e2e8e3;--white:#fff;--red:#b74343}
@@ -96,5 +96,6 @@ renderReport()}
 function renderReport(){let budget=db.projects.reduce((a,x)=>a+(+x.budget||0),0),spent=db.expenses.reduce((a,x)=>a+(+x.amount||0),0);reportContent.innerHTML='<h2 style="margin-top:0">KINGKAD BTP — Rapport de gestion</h2><p>Édité le '+new Date().toLocaleDateString('fr-FR')+'</p><hr><p><b>Chantiers :</b> '+db.projects.length+'</p><p><b>Budget prévisionnel total :</b> '+money(budget)+'</p><p><b>Dépenses enregistrées :</b> '+money(spent)+'</p><p><b>Solde budgétaire :</b> '+money(budget-spent)+'</p><p><b>Devis créés :</b> '+db.quotes.length+'</p><p><b>Tâches planifiées :</b> '+db.tasks.length+'</p><hr><h3>Liste des chantiers</h3>'+(db.projects.map(p=>'<p>'+esc(p.name)+' — '+money(p.budget)+' — '+esc(p.status)+'</p>').join('')||'<p>Aucun chantier enregistré.</p>')}
 document.getElementById('today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
