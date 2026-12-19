@@ -125,12 +125,22 @@ create table if not exists public.payment_transactions (
 
 create or replace function public.is_org_member(target_org uuid)
 returns boolean language sql stable security definer set search_path = public
-as $$
+as $
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = target_org and m.user_id = auth.uid()
   );
-$$;
+$;
+
+create or replace function public.is_org_admin(target_org uuid)
+returns boolean language sql stable security definer set search_path = public
+as $
+  select exists (
+    select 1 from public.organization_members m
+    where m.organization_id = target_org and m.user_id = auth.uid()
+      and m.role in ('owner','admin')
+  );
+$;
 
 alter table public.organizations enable row level security;
 alter table public.organization_members enable row level security;
@@ -152,8 +162,8 @@ with check (exists(select 1 from public.organization_members m where m.organizat
 create policy "members read memberships" on public.organization_members for select to authenticated
 using (public.is_org_member(organization_id));
 create policy "owners manage memberships" on public.organization_members for all to authenticated
-using (exists(select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=auth.uid() and m.role in ('owner','admin')))
-with check (exists(select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=auth.uid() and m.role in ('owner','admin')));
+using (public.is_org_admin(organization_members.organization_id))
+with check (public.is_org_admin(organization_members.organization_id));
 
 create policy "members manage projects" on public.projects for all to authenticated
 using (public.is_org_member(organization_id)) with check (public.is_org_member(organization_id));
