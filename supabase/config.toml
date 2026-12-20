@@ -1,0 +1,10 @@
+project_id = "bfusxuelcbqljmrzjpmp"
+
+[functions.create-organization]
+verify_jwt = true
+
+[functions.create-payment]
+verify_jwt = true
+
+[functions.payment-webhook]
+verify_jwt = false
