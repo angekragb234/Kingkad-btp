@@ -36,15 +36,15 @@ URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 1. Ouvrir le projet puis **SQL Editor**.
 2. Exécuter le contenu de `supabase/schema.sql`.
 3. Exécuter ensuite `supabase/migrations/002_confirm_subscription_payment.sql`.
-4. Dans **Edge Functions**, déployer les trois fonctions :
+5. Dans **Edge Functions**, déployer les trois fonctions :
    - `create-organization`
    - `create-payment`
    - `payment-webhook`
-5. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
-6. Définir l'URL de notification CinetPay :
+6. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
+7. Définir l'URL de notification CinetPay :
    `https://bfusxuelcbqljmrzjpmp.supabase.co/functions/v1/payment-webhook`
-7. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
-8. Créer un compte de test, un espace entreprise et vérifier la synchronisation depuis un autre appareil.
+8. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
+9. Créer un compte de test, un espace entreprise et vérifier la synchronisation depuis un autre appareil.
 
 ### Paramètres d'origine de l'application
 
