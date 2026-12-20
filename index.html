@@ -18,7 +18,7 @@
 <nav class="nav" id="nav">
 <button class="active" data-page="dashboard">▦ Tableau de bord</button>
 <button data-page="projects">▤ Chantiers</button><button data-page="quotes">▧ Devis & DQE</button>
-<button data-page="expenses">↗ Dépenses</button><button data-page="planning">◷ Planning</button><button data-page="reports">▥ Rapports</button><button data-page="subscriptions">♛ Abonnements</button>
+<button data-page="expenses">↗ Dépenses</button><button data-page="planning">◷ Planning</button><button data-page="reports">▥ Rapports</button><button data-page="subscriptions">♛ Abonnements</button><button data-page="cloud">☁ Compte cloud</button>
 </nav>
 <div class="side-foot">Gestion BTP simplifiée<br>© 2026 KINGKAD TECHNOLOGIES<br><span id="saveState">Données enregistrées sur cet appareil</span></div>
 </aside>
@@ -54,6 +54,30 @@
 <section class="section" id="reports">
 <div class="pagehead"><div><h1>Rapports</h1><p>Obtenez une synthèse imprimable de votre activité.</p></div><button class="btn gold" onclick="window.print()">Imprimer / PDF</button></div>
 <div class="panel" id="reportContent"></div>
+</section>
+<section class="section" id="cloud">
+<div class="pagehead"><div><h1>Compte cloud</h1><p>Connectez votre espace KINGKAD à Supabase.</p></div></div>
+<div class="notice"><b>Connexion sécurisée.</b> La clé publique Supabase peut être utilisée dans le navigateur. Ne collez jamais une clé service_role, un mot de passe marchand ou un code OTP ici.</div>
+<div class="panel" style="margin-bottom:16px">
+<h3>1. Configuration Supabase</h3>
+<p style="font-size:12px;color:#68756e">Dans Supabase : Project Settings → API. Copiez l'URL du projet et la clé publishable (ou anon legacy).</p>
+<div class="formgrid">
+<div class="field full"><label>URL du projet Supabase</label><input id="sbUrl" type="url" placeholder="https://votre-projet.supabase.co"></div>
+<div class="field full"><label>Clé publique publishable / anon</label><input id="sbKey" type="password" autocomplete="off" placeholder="sb_publishable_... ou clé anon"></div>
+</div>
+<div class="actions"><button class="btn" id="saveSbConfig" type="button">Enregistrer la configuration</button><button class="btn light" id="clearSbConfig" type="button">Effacer</button></div>
+<div id="sbConfigStatus" class="metric-note" style="margin-top:10px">Configuration non vérifiée.</div>
+</div>
+<div class="panel">
+<h3>2. Créer un compte ou se connecter</h3>
+<div class="formgrid">
+<div class="field full"><label>Nom de l'entreprise (pour la création du compte)</label><input id="cloudOrg" placeholder="Ex. KRAGBE GROUP"></div>
+<div class="field"><label>Adresse e-mail</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="vous@exemple.com"></div>
+<div class="field"><label>Mot de passe</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="8 caractères minimum"></div>
+</div>
+<div class="actions"><button class="btn" id="cloudSignup" type="button">Créer mon compte</button><button class="btn gold" id="cloudLogin" type="button">Se connecter</button><button class="btn light" id="cloudLogout" type="button">Se déconnecter</button></div>
+<div id="cloudStatus" class="notice" style="margin-top:14px;margin-bottom:0">Vous n'êtes pas encore connecté.</div>
+</div>
 </section>
 <section class="section" id="subscriptions">
 <div class="pagehead"><div><h1>Abonnements KINGKAD</h1><p>Choisissez la formule adaptée à votre activité BTP.</p></div></div>
@@ -108,5 +132,94 @@ function renderReport(){let budget=db.projects.reduce((a,x)=>a+(+x.budget||0),0)
 document.getElementById('today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 render();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const CONFIG_KEY = "kingkad-supabase-public-config";
+  let client = null;
+  const $ = id => document.getElementById(id);
+  const say = (message, ok=false) => {
+    $("cloudStatus").textContent = message;
+    $("cloudStatus").style.background = ok ? "#eaf2ec" : "#fff8e8";
+    $("cloudStatus").style.color = ok ? "#123b2f" : "#72551b";
+  };
+  const config = () => {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}"); }
+    catch { return {}; }
+  };
+  function connect() {
+    const cfg = config();
+    if (!cfg.url || !cfg.key || !window.supabase?.createClient) return null;
+    if (!client) client = window.supabase.createClient(cfg.url, cfg.key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    return client;
+  }
+  function showConfig() {
+    const cfg=config();
+    $("sbUrl").value=cfg.url||"";
+    $("sbKey").value=cfg.key||"";
+    $("sbConfigStatus").textContent=cfg.url&&cfg.key ? "Configuration publique enregistrée sur cet appareil." : "Ajoutez l'URL et la clé publique du projet.";
+  }
+  async function establishWorkspace(sb, user) {
+    const {data: member, error} = await sb.from("organization_members")
+      .select("organization_id,role").eq("user_id",user.id).limit(1).maybeSingle();
+    if (error) throw new Error("Compte connecté, mais lecture de l'espace impossible. Vérifiez le schéma et les politiques RLS.");
+    if (member) {
+      localStorage.setItem("kingkad-active-org", member.organization_id);
+      return "Connexion réussie. Espace entreprise trouvé ("+member.role+").";
+    }
+    const orgName=$("cloudOrg").value.trim();
+    if(orgName.length<2) return "Compte connecté. Saisissez le nom de votre entreprise puis reconnectez-vous pour créer l'espace.";
+    const {data, error: fnError}=await sb.functions.invoke("create-organization",{body:{organization_name:orgName}});
+    if(fnError) throw new Error("Compte créé, mais création de l'espace impossible : "+fnError.message);
+    if(data?.organization?.id) localStorage.setItem("kingkad-active-org",data.organization.id);
+    return "Compte et espace entreprise créés. Formule Découverte activée.";
+  }
+  $("saveSbConfig").addEventListener("click",()=>{
+    const url=$("sbUrl").value.trim().replace(/\/$/,"");
+    const key=$("sbKey").value.trim();
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){$("sbConfigStatus").textContent="URL Supabase ou clé publique invalide.";return;}
+    localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));
+    client=null;
+    $("sbConfigStatus").textContent="Configuration enregistrée. Vous pouvez maintenant créer un compte ou vous connecter.";
+    say("Configuration Supabase enregistrée. Connectez-vous ou créez votre compte.",true);
+  });
+  $("clearSbConfig").addEventListener("click",()=>{
+    localStorage.removeItem(CONFIG_KEY);client=null;showConfig();say("Configuration effacée.");
+  });
+  $("cloudSignup").addEventListener("click",async()=>{
+    const sb=connect(); if(!sb){say("Configurez d'abord l'URL et la clé publique Supabase.");return;}
+    const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value,org=$("cloudOrg").value.trim();
+    if(!email||password.length<8||org.length<2){say("Renseignez l'entreprise, un e-mail valide et un mot de passe de 8 caractères minimum.");return;}
+    say("Création du compte en cours…");
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{organization_name:org}}});
+    if(error){say(error.message);return;}
+    if(!data.session){say("Compte créé. Vérifiez votre boîte e-mail pour confirmer l'adresse, puis revenez vous connecter.",true);return;}
+    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+  });
+  $("cloudLogin").addEventListener("click",async()=>{
+    const sb=connect(); if(!sb){say("Configurez d'abord l'URL et la clé publique Supabase.");return;}
+    const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;
+    if(!email||!password){say("Saisissez votre adresse e-mail et votre mot de passe.");return;}
+    say("Connexion en cours…");
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error){say(error.message);return;}
+    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+  });
+  $("cloudLogout").addEventListener("click",async()=>{
+    const sb=connect();if(!sb){say("Aucune configuration Supabase active.");return;}
+    const {error}=await sb.auth.signOut();localStorage.removeItem("kingkad-active-org");
+    say(error?error.message:"Déconnexion effectuée.",!error);
+  });
+  showConfig();
+  const sb=connect();
+  if(sb) sb.auth.getSession().then(async({data})=>{
+    if(data.session){
+      try{say(await establishWorkspace(sb,data.session.user),true);}catch(e){say(e.message);}
+    }
+  });
+})();
 </script>
 </body></html>
