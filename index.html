@@ -102,7 +102,7 @@ let db=JSON.parse(localStorage.getItem(KEY)||'{"projects":[],"quotes":[],"expens
 let currentForm='';
 const money=n=>new Intl.NumberFormat('fr-FR').format(Number(n)||0)+' FCFA';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render();document.getElementById('saveState').textContent='Enregistré ✓'};
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render();document.getElementById('saveState').textContent='Enregistré sur cet appareil ✓';if(window.kingkadCloudSync)window.kingkadCloudSync().catch(e=>{const s=document.getElementById('saveState');s.textContent='Sauvegarde cloud en attente';console.warn('KINGKAD cloud sync:',e.message)})};
 const empty='<tr><td colspan="6" class="empty">Aucune donnée pour le moment.</td></tr>';
 function go(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.getElementById('topTitle').textContent=document.querySelector('[data-page="'+page+'"]').textContent.trim();if(page==='reports')renderReport()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
@@ -162,19 +162,67 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     $("sbKey").value=cfg.key||"";
     $("sbConfigStatus").textContent=cfg.url&&cfg.key ? "Configuration publique enregistrée sur cet appareil." : "Ajoutez l'URL et la clé publique du projet.";
   }
+  function validUuid(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value)); }
+  function normalizeLocalIds() {
+    const remap = new Map();
+    for (const item of db.projects) if (!validUuid(item.id)) { const next=crypto.randomUUID();remap.set(item.id,next);item.id=next; }
+    for (const item of db.quotes) if (!validUuid(item.id)) item.id=crypto.randomUUID();
+    for (const item of db.expenses) if (!validUuid(item.id)) item.id=crypto.randomUUID();
+    for (const item of db.tasks) if (!validUuid(item.id)) item.id=crypto.randomUUID();
+    for (const group of [db.quotes,db.expenses,db.tasks]) for (const item of group) if(remap.has(item.project)) item.project=remap.get(item.project);
+  }
+  async function removeCloudRows(sb, table, orgId, localIds) {
+    let q=sb.from(table).delete().eq("organization_id",orgId);
+    if(localIds.length) q=q.not("id","in","("+localIds.join(",")+")");
+    const {error}=await q;
+    if(error) throw error;
+  }
+  window.kingkadCloudSync = async () => {
+    const sb=connect(), orgId=localStorage.getItem("kingkad-active-org");
+    if(!sb||!orgId) return;
+    normalizeLocalIds();
+    const projects=db.projects.map(p=>({id:p.id,organization_id:orgId,name:p.name,client_name:p.client||null,location:p.location||null,budget:Number(p.budget)||0,start_date:p.start||null,end_date:p.end||null,status:p.status||"En préparation"}));
+    const quotes=db.quotes.map(q=>({id:q.id,organization_id:orgId,project_id:q.project||null,reference:q.ref||null,object:q.object,client_name:q.client||null,tax_percent:Number(q.tax)||0,total:Number(q.total)||0}));
+    const expenses=db.expenses.map(x=>({id:x.id,organization_id:orgId,project_id:x.project||null,expense_date:x.date||new Date().toISOString().slice(0,10),category:x.category||"Autre",description:x.label,amount:Number(x.amount)||0}));
+    const tasks=db.tasks.map(x=>({id:x.id,organization_id:orgId,project_id:x.project||null,name:x.name,start_date:x.start||null,due_date:x.end||null,status:x.status||"À faire"}));
+    for(const [table,rows] of [["projects",projects],["quotes",quotes],["expenses",expenses],["tasks",tasks]]) {
+      if(rows.length){const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error;}
+      await removeCloudRows(sb,table,orgId,rows.map(x=>x.id));
+    }
+    localStorage.setItem(KEY,JSON.stringify(db));
+    $("saveState").textContent="Synchronisé avec le cloud ✓";
+  };
+  window.kingkadCloudLoad = async () => {
+    const sb=connect(), orgId=localStorage.getItem("kingkad-active-org");
+    if(!sb||!orgId)return;
+    const tables=await Promise.all(["projects","quotes","expenses","tasks"].map(t=>sb.from(t).select("*").eq("organization_id",orgId)));
+    const err=tables.find(x=>x.error)?.error;if(err)throw err;
+    const [p,q,e,t]=tables.map(x=>x.data||[]);
+    if(!p.length&&!q.length&&!e.length&&!t.length) { await window.kingkadCloudSync();return; }
+    db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
+    db.quotes=q.map(x=>({id:x.id,ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),total:Number(x.total)||0}));
+    db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
+    db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
+    localStorage.setItem(KEY,JSON.stringify(db));render();
+    $("saveState").textContent="Données chargées depuis le cloud ✓";
+  };
   async function establishWorkspace(sb, user) {
     const {data: member, error} = await sb.from("organization_members")
       .select("organization_id,role").eq("user_id",user.id).limit(1).maybeSingle();
     if (error) throw new Error("Compte connecté, mais lecture de l'espace impossible. Vérifiez le schéma et les politiques RLS.");
     if (member) {
       localStorage.setItem("kingkad-active-org", member.organization_id);
-      return "Connexion réussie. Espace entreprise trouvé ("+member.role+").";
+      await window.kingkadCloudLoad();
+      return "Connexion réussie. Espace entreprise et données cloud chargés ("+member.role+").";
     }
     const orgName=$("cloudOrg").value.trim();
     if(orgName.length<2) return "Compte connecté. Saisissez le nom de votre entreprise puis reconnectez-vous pour créer l'espace.";
     const {data, error: fnError}=await sb.functions.invoke("create-organization",{body:{organization_name:orgName}});
     if(fnError) throw new Error("Compte créé, mais création de l'espace impossible : "+fnError.message);
-    if(data?.organization?.id) localStorage.setItem("kingkad-active-org",data.organization.id);
+    if(data?.organization?.id) {
+      localStorage.setItem("kingkad-active-org",data.organization.id);
+      await window.kingkadCloudSync();
+    }
     return "Compte et espace entreprise créés. Formule Découverte activée.";
   }
   $("saveSbConfig").addEventListener("click",()=>{
