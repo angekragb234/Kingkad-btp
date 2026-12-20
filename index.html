@@ -204,8 +204,6 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
       if(rows.length){const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error;}
     }
     await syncCloudDeletions(sb,orgId);
-    /*
-    */
     localStorage.setItem(KEY,JSON.stringify(db));
     $("saveState").textContent="Synchronisé avec le cloud ✓";
   };
