@@ -76,10 +76,11 @@ Deno.serve(async (req) => {
     verifiedData.merchant_transaction_id ??
     verifiedData.client_transaction_id ??
     verified.merchant_transaction_id ??
-    reference
-  );
+    verified.client_transaction_id ??
+    ""
+  ).trim();
   const amount = Number(verifiedData.amount ?? verified.amount);
-  const currency = String(verifiedData.currency ?? verified.currency ?? "XOF").toUpperCase();
+  const currency = String(verifiedData.currency ?? verified.currency ?? "").toUpperCase();
 
   if (verifiedReference !== reference) {
     return reply({ error: "La référence vérifiée ne correspond pas à la transaction" }, 409);
