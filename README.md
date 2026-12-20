@@ -1,58 +1,77 @@
 # KINGKAD BTP
 
-**L'excellence dans chaque projet.**
+**KINGKAD TECHNOLOGIES — L'excellence dans chaque projet.**
 
-Application web de gestion BTP destinée aux entrepreneurs, conducteurs de travaux et petites entreprises du bâtiment.
+Application web de gestion BTP destinée aux entrepreneurs, conducteurs de travaux et petites entreprises du bâtiment en Côte d'Ivoire et sur les marchés francophones.
 
-## Version 1 — fonctionnalités disponibles
-- Tableau de bord : nombre de chantiers, budgets, dépenses et devis.
+## Fonctionnalités de l'application
+
+- Tableau de bord : chantiers, budgets, dépenses et devis.
 - Gestion des chantiers : client, localité, budget, dates et statut.
-- Devis / DQE simplifié : quantité × prix unitaire, avec TVA configurable.
+- Devis / DQE simplifié avec quantités, prix unitaires et TVA.
 - Dépenses : matériaux, main-d'œuvre, transport, location et autres.
-- Planning : tâches, dates et statuts.
-- Rapport de synthèse imprimable ou exportable en PDF depuis le navigateur.
-- Interface responsive pour téléphone, tablette et ordinateur.
-- Enregistrement local des données dans le navigateur (localStorage).
+- Planning des tâches.
+- Rapport de synthèse imprimable depuis le navigateur.
+- Interface responsive et installation PWA.
+- Mode local et synchronisation cloud Supabase après configuration.
 
-## Démarrage
-Aucune installation ni clé API n'est nécessaire. Ouvrir `index.html` dans un navigateur récent.
+## Architecture SaaS présente dans le dépôt
 
-## Publication GitHub Pages
-Dans le dépôt GitHub : **Settings → Pages → Build and deployment → Deploy from a branch → main → /(root) → Save**. Le site sera publié à l'adresse :
-`https://angekragb234.github.io/Kingkad-btp/`
+- Supabase Auth pour les comptes utilisateurs.
+- PostgreSQL avec organisations et séparation des données par RLS.
+- Abonnements Découverte, Professionnel, Entreprise et Entreprise Plus.
+- Edge Functions : création d'organisation, démarrage de paiement et webhook de confirmation.
+- CinetPay comme passerelle prévue pour encaisser les paiements disponibles sur le compte marchand (Wave, Orange Money, cartes selon activation).
 
-## Limites de cette version
-Cette V1 est un prototype fonctionnel local. Les données restent dans le navigateur utilisé et ne sont pas synchronisées entre plusieurs appareils. Les comptes utilisateurs, la base de données en ligne, les sauvegardes cloud, les paiements Wave / Orange Money / cartes et les droits d'accès doivent être ajoutés avant une exploitation commerciale.
+## Projet Supabase KINGKAD BTP
 
-## Identité
-KINGKAD TECHNOLOGIES — Côte d'Ivoire  
-Slogan : « L'excellence dans chaque projet. »
+Référence du projet : `bfusxuelcbqljmrzjpmp`
 
+Dashboard : https://supabase.com/dashboard/project/bfusxuelcbqljmrzjpmp
 
-## Préparation SaaS — backend cloud (en cours)
+URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 
-Le dépôt contient maintenant une première base Supabase :
-- schéma PostgreSQL multi-entreprise avec séparation des données par organisation (RLS) ;
-- tables pour chantiers, devis, lignes de devis, dépenses, tâches, abonnements et transactions ;
-- fonction serveur de création d'espace entreprise après authentification ;
-- fonction serveur de démarrage de paiement CinetPay ;
-- secrets serveur documentés dans `.env.example`.
+### Mise en service requise dans Supabase
 
-### Configuration à réaliser avant utilisation réelle
-1. Créer un projet Supabase et appliquer `supabase/schema.sql` dans le SQL Editor.
-2. Déployer les fonctions `create-organization` et `create-payment`.
-3. Configurer les secrets Supabase côté serveur : `SUPABASE_SERVICE_ROLE_KEY`, `CINETPAY_API_TOKEN`, `APP_ORIGIN`.
-4. Brancher l'interface web sur Supabase Auth et synchroniser ses données avec les tables cloud.
-5. Terminer et tester le webhook de confirmation CinetPay avant d'activer les abonnements payants.
+1. Ouvrir le projet puis **SQL Editor**.
+2. Exécuter le contenu de `supabase/schema.sql`.
+3. Exécuter ensuite `supabase/migrations/002_confirm_subscription_payment.sql`.
+4. Dans **Edge Functions**, déployer les trois fonctions :
+   - `create-organization`
+   - `create-payment`
+   - `payment-webhook`
+5. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
+6. Définir l'URL de notification CinetPay :
+   `https://bfusxuelcbqljmrzjpmp.supabase.co/functions/v1/payment-webhook`
+7. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
+8. Créer un compte de test, un espace entreprise et vérifier la synchronisation depuis un autre appareil.
 
-**Important :** cette base est une préparation technique, pas encore un SaaS commercial opérationnel. L'interface actuelle utilise encore le stockage local. Le webhook de confirmation de paiement n'est pas encore implémenté ; aucune transaction ne doit être considérée comme payée ni aucun abonnement activé automatiquement à ce stade. Les prix insérés dans `subscription_plans` sont des propositions de départ à valider avant commercialisation.
+### Paramètres d'origine de l'application
 
+- `APP_ORIGIN=https://angekragb234.github.io`
+- `APP_URL=https://angekragb234.github.io/Kingkad-btp`
 
-## Connexion cloud et abonnements — intégration frontend
-- La page « Compte cloud » permet de saisir l'URL Supabase et la clé publique publishable/anon, de créer un compte ou de se connecter.
-- Après connexion, l'application retrouve l'espace entreprise et charge les chantiers, devis, dépenses et tâches depuis Supabase.
-- Les modifications sont sauvegardées localement puis synchronisées dans les tables cloud.
-- Les boutons d'abonnement appellent la fonction serveur `create-payment` et redirigent vers le guichet CinetPay si la configuration serveur est valide.
-- Le webhook `payment-webhook` vérifie la transaction auprès de CinetPay avant d'activer la formule.
+## Paiements et limites à ne pas masquer
 
-**À ne pas confondre avec une mise en production :** les migrations SQL doivent être appliquées, les trois Edge Functions déployées, les secrets configurés et les paiements testés dans la sandbox. Le compte marchand doit ensuite être validé pour les moyens de paiement effectivement souhaités. Le reversement des gains vers Wave/Orange Money n'est pas encore implémenté.
+Le code de paiement est préparé pour CinetPay. Les encaissements ne sont pas opérationnels tant que le compte marchand, les clés, les fonctions et les tests sandbox n'ont pas été configurés et validés. Wave, Orange Money, Visa et Mastercard dépendent des moyens effectivement activés par CinetPay pour le compte marchand.
+
+Le reversement automatique des recettes collectées vers le portefeuille Wave ou Orange Money du propriétaire n'est pas encore implémenté. Il s'agit d'une fonction de transfert distincte, qui exige la configuration et les validations du compte marchand.
+
+Les prix des formules sont des valeurs initiales définies dans `supabase/schema.sql` ; les confirmer avant la commercialisation.
+
+## Sécurité
+
+- Ne jamais publier `service_role`, une clé Supabase secrète, un jeton CinetPay, un code PIN ou un OTP dans le frontend, dans GitHub ou dans une capture d'écran.
+- Seule la clé publique publishable/anon peut être saisie dans **Compte cloud**.
+- Le statut d'un paiement doit être confirmé côté serveur par CinetPay avant toute activation d'abonnement.
+- Tester les paiements en sandbox avant de passer en production.
+
+## Publication
+
+Le dépôt est prévu pour GitHub Pages. Dans GitHub : **Settings → Pages → Build and deployment → Deploy from a branch → main → /(root)**.
+
+URL prévue : https://angekragb234.github.io/Kingkad-btp/
+
+## État réel
+
+Le dépôt contient le frontend, le schéma SQL, une migration d'activation d'abonnement et trois fonctions serveur. Cela constitue une base SaaS intégrée au code, mais pas encore une plateforme commerciale entièrement activée : l'application Supabase distante doit recevoir le SQL, les fonctions doivent être déployées, les secrets et le compte marchand doivent être configurés, puis les parcours réels doivent être testés.
