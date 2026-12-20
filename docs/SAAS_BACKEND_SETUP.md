@@ -17,8 +17,8 @@ Configurer dans **Supabase → Edge Functions → Secrets** :
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (secret serveur seulement)
 - `CINETPAY_API_TOKEN`
-- `APP_ORIGIN=https://angekragb234.github.io
-APP_URL=https://angekragb234.github.io/Kingkad-btp`
+- `APP_ORIGIN=https://angekragb234.github.io` (origine CORS, sans chemin)
+- `APP_URL=https://angekragb234.github.io/Kingkad-btp` (URL complète de l’application pour les retours de paiement)
 
 Ne jamais mettre la clé `service_role`, le token CinetPay, un code PIN ou un OTP dans le frontend ou dans GitHub.
 
