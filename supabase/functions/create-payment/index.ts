@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   });
   if (insertError) return json({ error: "Impossible de créer la transaction" }, 500);
 
-  const origin = Deno.env.get("APP_ORIGIN") ?? "https://angekragb234.github.io/Kingkad-btp";
+  const appUrl = (Deno.env.get("APP_URL") ?? "https://angekragb234.github.io/Kingkad-btp").replace(/\\/$/, "");
   const response = await fetch("https://api.cinetpay.co/v1/payment", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       amount: plan.monthly_price_xof,
       currency: "XOF",
       designation: `Abonnement KINGKAD BTP — ${plan.name}`,
-      success_url: `${origin}/?payment=return&reference=${reference}`,
+      success_url: `${appUrl}/?payment=return&reference=${encodeURIComponent(reference)}`,\n      failed_url: `${appUrl}/?payment=failed&reference=${encodeURIComponent(reference)}`,
       notify_url: `${supabaseUrl}/functions/v1/payment-webhook`,
     }),
   });
