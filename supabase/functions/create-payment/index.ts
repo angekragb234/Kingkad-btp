@@ -60,7 +60,8 @@ Deno.serve(async (req) => {
       amount: plan.monthly_price_xof,
       currency: "XOF",
       designation: `Abonnement KINGKAD BTP — ${plan.name}`,
-      success_url: `${appUrl}/?payment=return&reference=${encodeURIComponent(reference)}`,\n      failed_url: `${appUrl}/?payment=failed&reference=${encodeURIComponent(reference)}`,
+      success_url: `${appUrl}/?payment=return&reference=${encodeURIComponent(reference)}`,
+      failed_url: `${appUrl}/?payment=failed&reference=${encodeURIComponent(reference)}`,
       notify_url: `${supabaseUrl}/functions/v1/payment-webhook`,
     }),
   });
