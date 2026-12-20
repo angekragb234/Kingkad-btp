@@ -33,8 +33,12 @@ Deno.serve(async (req) => {
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
   const { data: membership } = await adminClient.from("organization_members")
-    .select("organization_id").eq("organization_id", input.organization_id).eq("user_id", userData.user.id).maybeSingle();
-  if (!membership) return json({ error: "Accès refusé à cette organisation" }, 403);
+    .select("organization_id,role")
+    .eq("organization_id", input.organization_id)
+    .eq("user_id", userData.user.id)
+    .in("role", ["owner", "admin"])
+    .maybeSingle();
+  if (!membership) return json({ error: "Seul le propriétaire ou un administrateur peut modifier l'abonnement" }, 403);
 
   const { data: plan, error: planError } = await adminClient.from("subscription_plans")
     .select("id,name,monthly_price_xof,active").eq("id", input.plan_id).eq("active", true).single();
