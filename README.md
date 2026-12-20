@@ -36,6 +36,7 @@ URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 1. Ouvrir le projet puis **SQL Editor**.
 2. Exécuter le contenu de `supabase/schema.sql`.
 3. Exécuter ensuite `supabase/migrations/002_confirm_subscription_payment.sql`.
+4. Exécuter enfin `supabase/migrations/003_harden_role_policies.sql`.
 5. Dans **Edge Functions**, déployer les trois fonctions :
    - `create-organization`
    - `create-payment`
