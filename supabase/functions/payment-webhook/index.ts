@@ -75,7 +75,6 @@ Deno.serve(async (req) => {
   const verifiedReference = String(
     verifiedData.merchant_transaction_id ??
     verifiedData.client_transaction_id ??
-    verifiedData.transaction_id ??
     verified.merchant_transaction_id ??
     reference
   );
