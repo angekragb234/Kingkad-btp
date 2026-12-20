@@ -118,7 +118,7 @@ document.getElementById('formFields').innerHTML=fields.map(f=>{let [n,l,t,extra]
 document.getElementById('modal').style.display='flex';}
 function closeForm(){document.getElementById('modal').style.display='none'}
 document.getElementById('dataForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());d.id=Date.now().toString();if(currentForm==='project')db.projects.push(d);if(currentForm==='quote'){d.total=(Number(d.qty)||0)*(Number(d.unit)||0)*(1+(Number(d.tax)||0)/100);db.quotes.push(d)}if(currentForm==='expense')db.expenses.push(d);if(currentForm==='task')db.tasks.push(d);closeForm();e.target.reset();save()});
-function del(type,id){if(confirm('Supprimer cet élément ?')){db[type]=db[type].filter(x=>x.id!==id);save()}}
+function del(type,id){if(confirm('Supprimer cet élément ?')){const table={projects:'projects',quotes:'quotes',expenses:'expenses',tasks:'tasks'}[type];const orgId=localStorage.getItem('kingkad-active-org');if(table&&orgId){const pending=JSON.parse(localStorage.getItem('kingkad-cloud-deletions')||'[]');pending.push({table,id,orgId});localStorage.setItem('kingkad-cloud-deletions',JSON.stringify(pending));}db[type]=db[type].filter(x=>x.id!==id);save()}}
 function projectName(id){return db.projects.find(p=>p.id===id)?.name||'—'}
 function render(){let spent=db.expenses.reduce((a,x)=>a+(Number(x.amount)||0),0),budget=db.projects.reduce((a,x)=>a+(Number(x.budget)||0),0);
 mProjects.textContent=db.projects.length;mBudget.textContent=money(budget);mSpent.textContent=money(spent);mQuotes.textContent=db.quotes.length;
@@ -182,11 +182,15 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     for (const item of db.tasks) if (!validUuid(item.id)) item.id=crypto.randomUUID();
     for (const group of [db.quotes,db.expenses,db.tasks]) for (const item of group) if(remap.has(item.project)) item.project=remap.get(item.project);
   }
-  async function removeCloudRows(sb, table, orgId, localIds) {
-    let q=sb.from(table).delete().eq("organization_id",orgId);
-    if(localIds.length) q=q.not("id","in","("+localIds.join(",")+")");
-    const {error}=await q;
-    if(error) throw error;
+  async function syncCloudDeletions(sb, orgId) {
+    const pending=JSON.parse(localStorage.getItem("kingkad-cloud-deletions")||"[]");
+    const keep=[];
+    for(const item of pending) {
+      if(item.orgId!==orgId) { keep.push(item); continue; }
+      const {error}=await sb.from(item.table).delete().eq("organization_id",orgId).eq("id",item.id);
+      if(error) { keep.push(item); throw error; }
+    }
+    localStorage.setItem("kingkad-cloud-deletions",JSON.stringify(keep));
   }
   window.kingkadCloudSync = async () => {
     const sb=connect(), orgId=localStorage.getItem("kingkad-active-org");
@@ -198,8 +202,10 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     const tasks=db.tasks.map(x=>({id:x.id,organization_id:orgId,project_id:x.project||null,name:x.name,start_date:x.start||null,due_date:x.end||null,status:x.status||"À faire"}));
     for(const [table,rows] of [["projects",projects],["quotes",quotes],["expenses",expenses],["tasks",tasks]]) {
       if(rows.length){const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error;}
-      await removeCloudRows(sb,table,orgId,rows.map(x=>x.id));
     }
+    await syncCloudDeletions(sb,orgId);
+    /*
+    */
     localStorage.setItem(KEY,JSON.stringify(db));
     $("saveState").textContent="Synchronisé avec le cloud ✓";
   };
