@@ -1,7 +1,7 @@
 # Déploiement du backend SaaS KINGKAD BTP
 
 ## État
-Le dépôt contient le frontend V1, le schéma multi-entreprise Supabase, la création sécurisée d'espace entreprise, le démarrage de paiement et un webhook qui confirme les paiements auprès de l'API CinetPay avant activation.
+Le dépôt contient le frontend V1, le schéma multi-entreprise Supabase, la création sécurisée d'espace entreprise, la page de connexion cloud, la synchronisation des chantiers/devis/dépenses/tâches, le démarrage de paiement et un webhook qui confirme les paiements auprès de l'API CinetPay avant activation.
 
 ## 1. Base Supabase
 Dans le tableau de bord Supabase du projet **KINGKAD-BTP** :
@@ -36,4 +36,4 @@ Créer/valider le compte marchand et activer les moyens de paiement voulus (Wave
 Le webhook ne fait pas confiance au statut reçu dans la notification : il relit la transaction auprès de CinetPay, contrôle la référence, le montant et XOF, puis appelle la fonction SQL idempotente. Tester les succès, échecs, notifications dupliquées et montants non conformes avant toute activation commerciale.
 
 ## 5. Limite restante
-Le frontend `index.html` utilise encore `localStorage`. L'authentification Supabase, la synchronisation CRUD des chantiers/devis/dépenses/plannings et l'interface d'administration ne sont pas encore raccordées. Le dépôt GitHub Pages reste une démonstration tant que cette intégration n'est pas terminée.
+Les données restent aussi en cache local pour permettre un usage sur l'appareil, mais la connexion cloud et la synchronisation des chantiers/devis/dépenses/tâches sont désormais raccordées au frontend. Il reste à saisir les paramètres publics du projet dans la page « Compte cloud », appliquer les SQL, déployer les fonctions et effectuer les tests réels. L'interface d'administration des comptes et le reversement automatique des gains vers les portefeuilles Wave/Orange Money ne sont pas encore implémentés.
