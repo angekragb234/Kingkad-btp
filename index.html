@@ -84,10 +84,11 @@
 <div class="notice"><b>Ouverture commerciale en préparation.</b> Les tarifs ci-dessous sont proposés à titre indicatif. Les paiements Wave, Orange Money et Visa ne sont pas encore activés : aucun prélèvement ne sera effectué depuis cette page.</div>
 <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
 <div class="card"><div class="metric-label">DÉCOUVERTE</div><div class="metric">Gratuit</div><p class="metric-note">Pour commencer et tester l'outil.</p><ul><li>1 chantier</li><li>1 utilisateur</li><li>Gestion de base</li></ul><span class="pill">Formule gratuite prévue</span></div>
-<div class="card"><div class="metric-label">PROFESSIONNEL</div><div class="metric">5 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 10 chantiers</li><li>3 utilisateurs</li><li>Devis, dépenses, planning et rapports</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
-<div class="card"><div class="metric-label">ENTREPRISE</div><div class="metric">10 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 50 chantiers</li><li>10 utilisateurs</li><li>Suivi avancé et travail en équipe</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
-<div class="card"><div class="metric-label">ENTREPRISE PLUS</div><div class="metric">20 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Chantiers illimités</li><li>Jusqu'à 30 utilisateurs</li><li>Assistance prioritaire prévue</li></ul><button class="btn" onclick="alert('Les paiements ne sont pas encore activés. Votre abonnement ne sera pas débité.')">Bientôt disponible</button></div>
+<div class="card"><div class="metric-label">PROFESSIONNEL</div><div class="metric">5 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 10 chantiers</li><li>3 utilisateurs</li><li>Devis, dépenses, planning et rapports</li></ul><button class="btn" onclick="kingkadPay('starter')">S'abonner</button></div>
+<div class="card"><div class="metric-label">ENTREPRISE</div><div class="metric">10 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 50 chantiers</li><li>10 utilisateurs</li><li>Suivi avancé et travail en équipe</li></ul><button class="btn" onclick="kingkadPay('business')">S'abonner</button></div>
+<div class="card"><div class="metric-label">ENTREPRISE PLUS</div><div class="metric">20 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Chantiers illimités</li><li>Jusqu'à 30 utilisateurs</li><li>Assistance prioritaire prévue</li></ul><button class="btn" onclick="kingkadPay('premium')">S'abonner</button></div>
 </div>
+<div id="paymentStatus" class="notice" style="margin-top:14px;margin-bottom:14px">Les paiements réels seront disponibles après configuration et tests du compte marchand CinetPay.</div>
 <div class="panel"><h3>Moyens de paiement prévus</h3><p>Wave • Orange Money • Visa / Mastercard, via une page de paiement sécurisée du prestataire. Les numéros de téléphone marchands et les identifiants de paiement seront configurés dans l'espace marchand, jamais enregistrés dans le code public.</p></div>
 </section>
 </div></main></div>
@@ -147,6 +148,16 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   const config = () => {
     try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}"); }
     catch { return {}; }
+  };
+  window.kingkadPay = async (planId) => {
+    const sb=connect(), orgId=localStorage.getItem("kingkad-active-org");
+    const status=$("paymentStatus");
+    if(!sb||!orgId){status.textContent="Connectez d'abord votre compte Supabase et créez votre espace entreprise dans Compte cloud.";return;}
+    status.textContent="Préparation du paiement sécurisé…";
+    const {data,error}=await sb.functions.invoke("create-payment",{body:{organization_id:orgId,plan_id:planId}});
+    if(error||!data?.checkout_url){status.textContent="Paiement non démarré : "+(data?.error||error?.message||"configuration serveur à vérifier");return;}
+    status.textContent="Redirection vers le guichet sécurisé CinetPay…";
+    window.location.assign(data.checkout_url);
   };
   function connect() {
     const cfg = config();
