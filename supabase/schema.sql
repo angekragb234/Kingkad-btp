@@ -125,22 +125,22 @@ create table if not exists public.payment_transactions (
 
 create or replace function public.is_org_member(target_org uuid)
 returns boolean language sql stable security definer set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = target_org and m.user_id = auth.uid()
   );
-$;
+$$;
 
 create or replace function public.is_org_admin(target_org uuid)
 returns boolean language sql stable security definer set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = target_org and m.user_id = auth.uid()
       and m.role in ('owner','admin')
   );
-$;
+$$;
 
 alter table public.organizations enable row level security;
 alter table public.organization_members enable row level security;
