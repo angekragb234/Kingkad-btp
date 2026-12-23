@@ -219,10 +219,12 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     if(quoteItemsResult.error)throw quoteItemsResult.error;
     const quoteItems=quoteItemsResult.data||[];
     if(!p.length&&!q.length&&!e.length&&!t.length) { await window.kingkadCloudSync();return; }
-    db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
-    db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
-    db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
-    db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
+    // Merge table-by-table: an empty cloud table must never erase local-only work.
+    // This protects projects, quotes, expenses or tasks when only some tables have synced.
+    if(p.length) db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
+    if(q.length) db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
+    if(e.length) db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
+    if(t.length) db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
     localStorage.setItem(KEY,JSON.stringify(db));render();
     $("saveState").textContent="Données chargées depuis le cloud ✓";
   };
