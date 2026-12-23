@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/kingkad-3-day-trial]
+    branches: [main, feature/kingkad-3-day-trial]
   workflow_dispatch:
 
 permissions:
