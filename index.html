@@ -256,6 +256,38 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     const trialEnd=data?.trial_ends_at ? new Date(data.trial_ends_at).toLocaleString("fr-FR") : null;
     return "Compte et espace entreprise créés. Votre essai Professionnel gratuit de 3 jours est activé."+(trialEnd ? " Fin de l’essai : "+trialEnd+"." : "");
   }
+  async function handlePaymentReturn(sb) {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("payment");
+    if (result === "failed") {
+      $("paymentStatus").textContent = "Le paiement n'a pas abouti ou a été annulé. Votre abonnement n'a pas été activé.";
+      return;
+    }
+    if (result !== "return") return;
+    $("paymentStatus").textContent = "Retour du guichet reçu. Vérification sécurisée du paiement en cours…";
+    const orgId = localStorage.getItem("kingkad-active-org");
+    if (!sb || !orgId) {
+      $("paymentStatus").textContent = "Retour de paiement reçu. Connectez-vous pour vérifier l'activation de votre abonnement.";
+      return;
+    }
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const {data: subscription, error} = await sb.from("subscriptions")
+        .select("plan_id,status,current_period_end")
+        .eq("organization_id", orgId).maybeSingle();
+      if (error) {
+        $("paymentStatus").textContent = "Paiement reçu, mais vérification temporairement indisponible. Ne relancez pas un second paiement avant contrôle.";
+        return;
+      }
+      const end = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+      if (subscription?.status === "active" && end && end > new Date()) {
+        $("paymentStatus").textContent = "Paiement confirmé par KINGKAD. Votre abonnement est actif jusqu'au "+end.toLocaleString("fr-FR")+".";
+        window.history.replaceState({}, "", window.location.pathname);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+    $("paymentStatus").textContent = "Paiement en cours de confirmation par CinetPay. Votre accès sera activé automatiquement dès validation. Évitez de payer une deuxième fois.";
+  }
   $("saveSbConfig").addEventListener("click",()=>{
     const url=$("sbUrl").value.trim().replace(/\/$/,"");
     const key=$("sbKey").value.trim();
@@ -276,7 +308,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     const {data,error}=await sb.auth.signUp({email,password,options:{data:{organization_name:org}}});
     if(error){say(error.message);return;}
     if(!data.session){say("Compte créé. Vérifiez votre boîte e-mail pour confirmer l'adresse, puis revenez vous connecter.",true);return;}
-    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+    try{say(await establishWorkspace(sb,data.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
   });
   $("cloudLogin").addEventListener("click",async()=>{
     const sb=connect(); if(!sb){say("Configurez d'abord l'URL et la clé publique Supabase.");return;}
@@ -285,7 +317,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     say("Connexion en cours…");
     const {data,error}=await sb.auth.signInWithPassword({email,password});
     if(error){say(error.message);return;}
-    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+    try{say(await establishWorkspace(sb,data.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
   });
   $("cloudLogout").addEventListener("click",async()=>{
     const sb=connect();if(!sb){say("Aucune configuration Supabase active.");return;}
@@ -296,7 +328,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   const sb=connect();
   if(sb) sb.auth.getSession().then(async({data})=>{
     if(data.session){
-      try{say(await establishWorkspace(sb,data.session.user),true);}catch(e){say(e.message);}
+      try{say(await establishWorkspace(sb,data.session.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
     }
   });
 })();
