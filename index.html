@@ -81,7 +81,7 @@
 </section>
 <section class="section" id="subscriptions">
 <div class="pagehead"><div><h1>Abonnements KINGKAD</h1><p>Choisissez la formule adaptée à votre activité BTP.</p></div></div>
-<div class="notice"><b>Ouverture commerciale en préparation.</b> Les tarifs ci-dessous sont proposés à titre indicatif. Les paiements Wave, Orange Money et Visa ne sont pas encore activés : aucun prélèvement ne sera effectué depuis cette page.</div>
+<div class="notice"><b>Essai gratuit de 3 jours.</b> Après création de votre espace cloud, vous bénéficiez de la formule Professionnel pendant 3 jours. À la fin de l’essai, un abonnement payant sera nécessaire pour continuer à enregistrer et modifier vos données. Les paiements CinetPay restent en phase de configuration et de test : aucun prélèvement ne sera effectué tant que le service ne sera pas activé.</div>
 <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
 <div class="card"><div class="metric-label">DÉCOUVERTE</div><div class="metric">Gratuit</div><p class="metric-note">Pour commencer et tester l'outil.</p><ul><li>1 chantier</li><li>1 utilisateur</li><li>Gestion de base</li></ul><span class="pill">Formule gratuite prévue</span></div>
 <div class="card"><div class="metric-label">PROFESSIONNEL</div><div class="metric">5 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 10 chantiers</li><li>3 utilisateurs</li><li>Devis, dépenses, planning et rapports</li></ul><button class="btn" onclick="kingkadPay('starter')">S'abonner</button></div>
@@ -238,7 +238,8 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
       localStorage.setItem("kingkad-active-org",data.organization.id);
       await window.kingkadCloudSync();
     }
-    return "Compte et espace entreprise créés. Formule Découverte activée.";
+    const trialEnd=data?.trial_ends_at ? new Date(data.trial_ends_at).toLocaleString("fr-FR") : null;
+    return "Compte et espace entreprise créés. Votre essai Professionnel gratuit de 3 jours est activé."+(trialEnd ? " Fin de l’essai : "+trialEnd+"." : "");
   }
   $("saveSbConfig").addEventListener("click",()=>{
     const url=$("sbUrl").value.trim().replace(/\/$/,"");
