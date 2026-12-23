@@ -50,12 +50,54 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey);
   const { data: payment, error: lookupError } = await admin
     .from("payment_transactions")
-    .select("id,organization_id,plan_id,amount_xof,status,provider_reference")
+    .select("id,organization_id,plan_id,amount_xof,status,provider_reference,provider_payload")
     .eq("provider_reference", reference)
     .maybeSingle();
 
   if (lookupError) return reply({ error: "Lecture de transaction impossible" }, 500);
   if (!payment) return reply({ error: "Transaction inconnue" }, 404);
+
+  // Authenticate the notification with the one-time notify_token returned
+  // by CinetPay when this exact payment was initialized.
+  const expectedNotifyToken = String(
+    payment.provider_payload?.notify_token ??
+    payment.provider_payload?.notifyToken ??
+    payment.provider_payload?.data?.notify_token ??
+    payment.provider_payload?.data?.notifyToken ??
+    ""
+  );
+  const receivedNotifyToken = String(
+    incoming.notify_token ??
+    incoming.notifyToken ??
+    nested.notify_token ??
+    nested.notifyToken ??
+    ""
+  );
+  if (!expectedNotifyToken || !receivedNotifyToken ||
+      expectedNotifyToken.length !== receivedNotifyToken.length) {
+    return reply({ error: "Notification CinetPay non authentifiée" }, 401);
+  }
+  let tokenDiff = 0;
+  for (let i = 0; i < expectedNotifyToken.length; i++) {
+    tokenDiff |= expectedNotifyToken.charCodeAt(i) ^ receivedNotifyToken.charCodeAt(i);
+  }
+  if (tokenDiff !== 0) return reply({ error: "Signature/token de notification invalide" }, 401);
+
+  const notifiedTransactionId = String(
+    incoming.transaction_id ?? incoming.transactionId ??
+    nested.transaction_id ?? nested.transactionId ?? ""
+  ).trim();
+  const storedTransactionId = String(
+    payment.provider_payload?.transaction_id ??
+    payment.provider_payload?.transactionId ??
+    payment.provider_payload?.data?.transaction_id ??
+    payment.provider_payload?.data?.transactionId ??
+    ""
+  ).trim();
+  if (!notifiedTransactionId || !storedTransactionId || notifiedTransactionId !== storedTransactionId) {
+    return reply({ error: "Identifiant CinetPay non conforme" }, 409);
+  }
+
   if (payment.status === "succeeded") return reply({ received: true, already_processed: true });
   if (payment.status !== "pending") return reply({ received: true, ignored: true });
 
