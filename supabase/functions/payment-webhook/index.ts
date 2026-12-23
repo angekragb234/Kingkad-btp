@@ -121,8 +121,13 @@ Deno.serve(async (req) => {
     verified.client_transaction_id ??
     ""
   ).trim();
-  const amount = Number(verifiedData.amount ?? verified.amount);
-  const currency = String(verifiedData.currency ?? verified.currency ?? "").toUpperCase();
+  // CinetPay's payment-status response may omit amount/currency (the
+  // official SDK status type exposes status + transaction identifiers only).
+  // The amount to activate is therefore the immutable amount stored when this
+  // exact merchant reference was initialized. If CinetPay does return amount
+  // or currency, enforce both as additional checks.
+  const reportedAmount = verifiedData.amount ?? verified.amount;
+  const reportedCurrency = verifiedData.currency ?? verified.currency;
 
   if (verifiedReference !== reference) {
     return reply({ error: "La référence vérifiée ne correspond pas à la transaction" }, 409);
@@ -139,13 +144,18 @@ Deno.serve(async (req) => {
     return reply({ received: true, verified_status: status || "UNKNOWN", activated: false });
   }
 
-  if (!Number.isFinite(amount) || amount !== Number(payment.amount_xof) || currency !== "XOF") {
-    return reply({ error: "Montant ou devise non conforme; abonnement non activé" }, 409);
+  if (reportedAmount !== undefined && reportedAmount !== null &&
+      (!Number.isFinite(Number(reportedAmount)) || Number(reportedAmount) !== Number(payment.amount_xof))) {
+    return reply({ error: "Montant non conforme; abonnement non activé" }, 409);
+  }
+  if (reportedCurrency !== undefined && reportedCurrency !== null &&
+      String(reportedCurrency).toUpperCase() !== "XOF") {
+    return reply({ error: "Devise non conforme; abonnement non activé" }, 409);
   }
 
   const { error: applyError } = await admin.rpc("kingkad_confirm_subscription_payment", {
     p_provider_reference: reference,
-    p_amount_xof: amount,
+    p_amount_xof: Number(payment.amount_xof),
     p_provider_payload: verified,
   });
   if (applyError) {
