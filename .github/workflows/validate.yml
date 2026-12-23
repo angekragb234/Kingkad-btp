@@ -45,4 +45,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions
-        run: deno check supabase/functions/create-organization/index.ts supabase/functions/create-payment/index.ts supabase/functions/payment-webhook/index.ts
+        run: deno check supabase/functions/create-organization/index.ts supabase/functions/create-payment/index.ts supabase/functions/payment-webhook/index.ts supabase/functions/system-health/index.ts
