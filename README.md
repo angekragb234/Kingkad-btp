@@ -32,22 +32,25 @@ Dashboard : https://supabase.com/dashboard/project/bfusxuelcbqljmrzjpmp
 
 URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 
-### Mise en service requise dans Supabase
+### Déploiement automatique de la base et des fonctions
 
-1. Ouvrir le projet puis **SQL Editor**.
-2. Exécuter le contenu de `supabase/schema.sql`.
-3. Exécuter ensuite `supabase/migrations/002_confirm_subscription_payment.sql`.
-4. Exécuter ensuite `supabase/migrations/003_harden_role_policies.sql`.
-5. Exécuter enfin `supabase/migrations/004_three_day_trial_and_entitlements.sql` pour activer l'essai Professionnel de 3 jours et bloquer les écritures après expiration ou absence d'abonnement valide.
-6. Dans **Edge Functions**, redéployer les trois fonctions :
-   - `create-organization`
-   - `create-payment`
-   - `payment-webhook`
-7. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
-8. Définir l'URL de notification CinetPay :
-   `https://bfusxuelcbqljmrzjpmp.supabase.co/functions/v1/payment-webhook`
-9. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
-10. Créer un compte de test, vérifier que l'essai expire bien après 3 jours et tester le renouvellement après paiement en sandbox.
+Le dépôt contient le workflow `.github/workflows/supabase-deploy.yml`. Après configuration des secrets GitHub, chaque modification de `supabase/**` sur `main` déclenche l'application des migrations puis le déploiement des Edge Functions.
+
+Dans GitHub → Settings → Secrets and variables → Actions, configurer :
+- `SUPABASE_ACCESS_TOKEN` : jeton personnel Supabase avec accès au projet.
+- `SUPABASE_DB_URL` : chaîne PostgreSQL complète copiée dans Supabase → Connect → **Session pooler** (port 5432). Utiliser le pooler partagé IPv4, pas l'adresse directe `db.<project-ref>.supabase.co`, car GitHub Actions ne prend pas en charge la connexion IPv6 directe. Remplacer le mot de passe dans la chaîne et encoder les caractères réservés en URL.
+- `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL` comme secrets Edge Functions côté Supabase.
+
+Le workflow applique les migrations `001` à `004` dans l'ordre et déploie les trois fonctions. Ne pas exécuter également `schema.sql` à la main sur une base neuve avant les migrations : `001_initial_schema.sql` installe déjà le schéma initial.
+
+Si le déploiement automatique n'est pas disponible, utiliser le SQL Editor dans l'ordre : `001_initial_schema.sql`, `002_confirm_subscription_payment.sql`, `003_harden_role_policies.sql`, puis `004_three_day_trial_and_entitlements.sql`. Vérifier l'historique des migrations avant de relancer une migration déjà appliquée.
+
+Configurer également les secrets serveur des fonctions dans Supabase. Les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` sont fournies par Supabase dans l'environnement Edge Functions.
+
+Définir l'URL de notification CinetPay :
+`https://bfusxuelcbqljmrzjpmp.supabase.co/functions/v1/payment-webhook`
+
+Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète. Créer un compte de test, vérifier l'essai de trois jours, puis tester le paiement en sandbox avant toute commercialisation.
 
 ### Paramètres d'origine de l'application
 
