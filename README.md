@@ -19,7 +19,8 @@ Application web de gestion BTP destinée aux entrepreneurs, conducteurs de trava
 
 - Supabase Auth pour les comptes utilisateurs.
 - PostgreSQL avec organisations et séparation des données par RLS.
-- Abonnements Découverte, Professionnel, Entreprise et Entreprise Plus.
+- Abonnements Professionnel, Entreprise et Entreprise Plus, avec essai Professionnel de 3 jours avant paiement.
+- Les droits d'écriture sont contrôlés par PostgreSQL : les espaces sans abonnement valide ou dont la période est expirée passent en lecture seule.
 - Edge Functions : création d'organisation, démarrage de paiement et webhook de confirmation.
 - CinetPay comme passerelle prévue pour encaisser les paiements disponibles sur le compte marchand (Wave, Orange Money, cartes selon activation).
 
@@ -36,16 +37,17 @@ URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 1. Ouvrir le projet puis **SQL Editor**.
 2. Exécuter le contenu de `supabase/schema.sql`.
 3. Exécuter ensuite `supabase/migrations/002_confirm_subscription_payment.sql`.
-4. Exécuter enfin `supabase/migrations/003_harden_role_policies.sql`.
-5. Dans **Edge Functions**, déployer les trois fonctions :
+4. Exécuter ensuite `supabase/migrations/003_harden_role_policies.sql`.
+5. Exécuter enfin `supabase/migrations/004_three_day_trial_and_entitlements.sql` pour activer l'essai Professionnel de 3 jours et bloquer les écritures après expiration ou absence d'abonnement valide.
+6. Dans **Edge Functions**, redéployer les trois fonctions :
    - `create-organization`
    - `create-payment`
    - `payment-webhook`
-6. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
-7. Définir l'URL de notification CinetPay :
+7. Configurer les secrets serveur nécessaires au paiement : `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL`. Supabase fournit déjà les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et la clé serveur legacy dans l'environnement des fonctions ; vérifier les variables disponibles dans le projet.
+8. Définir l'URL de notification CinetPay :
    `https://bfusxuelcbqljmrzjpmp.supabase.co/functions/v1/payment-webhook`
-8. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
-9. Créer un compte de test, un espace entreprise et vérifier la synchronisation depuis un autre appareil.
+9. Dans l'application publiée, ouvrir **Compte cloud** et saisir l'URL du projet ainsi que sa clé publique (publishable/anon), jamais une clé secrète.
+10. Créer un compte de test, vérifier que l'essai expire bien après 3 jours et tester le renouvellement après paiement en sandbox.
 
 ### Paramètres d'origine de l'application
 
