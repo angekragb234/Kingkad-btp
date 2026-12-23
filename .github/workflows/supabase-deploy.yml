@@ -23,7 +23,7 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "::error::Missing SUPABASE_ACCESS_TOKEN"; exit 1)
           npm install --global supabase@latest
-          supabase functions deploy --project-ref "bfusxuelcbqljmrzjpmp"
+          supabase functions deploy --project-ref "bfusxuelcbqljmrzjpmp" --yes
 
   apply-migrations:
     runs-on: ubuntu-latest
