@@ -91,15 +91,8 @@ Deno.serve(async (req) => {
     incoming.transaction_id ?? incoming.transactionId ??
     nested.transaction_id ?? nested.transactionId ?? ""
   ).trim();
-  const storedTransactionId = String(
-    payment.provider_payload?.transaction_id ??
-    payment.provider_payload?.transactionId ??
-    payment.provider_payload?.data?.transaction_id ??
-    payment.provider_payload?.data?.transactionId ??
-    ""
-  ).trim();
-  if (!notifiedTransactionId || !storedTransactionId || notifiedTransactionId !== storedTransactionId) {
-    return reply({ error: "Identifiant CinetPay non conforme" }, 409);
+  if (!notifiedTransactionId) {
+    return reply({ error: "Identifiant de transaction CinetPay manquant" }, 400);
   }
 
   if (payment.status === "succeeded") return reply({ received: true, already_processed: true });
@@ -107,7 +100,7 @@ Deno.serve(async (req) => {
 
   // CinetPay's server-side status endpoint is the source of truth.
   const verifyResponse = await fetch(
-    `${cinetpayBaseUrl}/v1/payment/${encodeURIComponent(reference)}`,
+    `${cinetpayBaseUrl}/v1/payment/${encodeURIComponent(notifiedTransactionId)}`,
     { method: "GET", headers: { Authorization: `Bearer ${cinetpayToken}`, Accept: "application/json" } },
   );
   const verified = await verifyResponse.json().catch(() => ({}));
@@ -133,8 +126,15 @@ Deno.serve(async (req) => {
   const reportedAmount = verifiedData.amount ?? verified.amount;
   const reportedCurrency = verifiedData.currency ?? verified.currency;
 
+  const verifiedTransactionId = String(
+    verifiedData.transaction_id ?? verifiedData.transactionId ??
+    verified.transaction_id ?? verified.transactionId ?? ""
+  ).trim();
   if (verifiedReference !== reference) {
     return reply({ error: "La référence vérifiée ne correspond pas à la transaction" }, 409);
+  }
+  if (verifiedTransactionId && verifiedTransactionId !== notifiedTransactionId) {
+    return reply({ error: "L'identifiant vérifié ne correspond pas à la notification" }, 409);
   }
   if (status !== "SUCCESS") {
     // A notification reporting SUCCESS is not enough; only a successful API
