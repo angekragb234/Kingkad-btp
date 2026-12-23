@@ -19,6 +19,10 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cinetpayToken = Deno.env.get("CINETPAY_API_TOKEN");
+  const cinetpayBaseUrl = Deno.env.get("CINETPAY_API_BASE_URL") ?? "https://api.cinetpay.co";
+  if (!["https://api.cinetpay.co", "https://api.cinetpay.net"].includes(cinetpayBaseUrl)) {
+    return json({ error: "URL API CinetPay non autorisée" }, 500);
+  }
   if (!supabaseUrl || !serviceKey || !cinetpayToken) {
     return reply({ error: "Configuration serveur incomplète" }, 503);
   }
@@ -103,7 +107,7 @@ Deno.serve(async (req) => {
 
   // CinetPay's server-side status endpoint is the source of truth.
   const verifyResponse = await fetch(
-    `https://api.cinetpay.co/v1/payment/${encodeURIComponent(reference)}`,
+    `${cinetpayBaseUrl}/v1/payment/${encodeURIComponent(reference)}`,
     { method: "GET", headers: { Authorization: `Bearer ${cinetpayToken}`, Accept: "application/json" } },
   );
   const verified = await verifyResponse.json().catch(() => ({}));
