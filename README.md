@@ -32,17 +32,21 @@ Dashboard : https://supabase.com/dashboard/project/bfusxuelcbqljmrzjpmp
 
 URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 
-### Déploiement automatique de la base et des fonctions
+### Déploiement Supabase : fonctions et base de données
 
-Le dépôt contient le workflow `.github/workflows/supabase-deploy.yml`. Après configuration des secrets GitHub, chaque modification de `supabase/**` sur `main` déclenche l'application des migrations puis le déploiement des Edge Functions.
+Le workflow `.github/workflows/supabase-deploy.yml` déploie les Edge Functions lorsque les fichiers de fonctions changent sur `main`. Il **n'applique pas les migrations SQL**. Le déploiement réussi des fonctions ne signifie donc pas que les tables, politiques RLS et fonctions SQL sont installées dans la base distante.
 
-Dans GitHub → Settings → Secrets and variables → Actions, configurer :
-- `SUPABASE_ACCESS_TOKEN` : jeton personnel Supabase limité au projet KINGKAD, avec les permissions **Database → Migrations → Write** (`database_migrations_write`), **Edge Functions → Write**, et **Project settings → Read** si requis par le déploiement CLI. Le workflow utilise l'API de gestion Supabase pour appliquer les migrations : aucun `SUPABASE_DB_URL` n'est nécessaire.
-- `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL` comme secrets Edge Functions côté Supabase.
+Pour la base de données, vérifier d'abord dans Supabase l'historique des migrations et l'existence des tables. Sur une base neuve uniquement, exécuter une seule fois le script consolidé `supabase/KINGKAD_INSTALLATION_UNE_SEULE_FOIS.sql` dans SQL Editor. Si certaines migrations sont déjà présentes, ne pas relancer le script complet : appliquer uniquement les migrations manquantes, dans l'ordre, après vérification.
 
-Le workflow applique les migrations `001` à `004` dans l'ordre et déploie les trois fonctions. Ne pas exécuter également `schema.sql` à la main sur une base neuve avant les migrations : `001_initial_schema.sql` installe déjà le schéma initial.
+Le jeton personnel Supabase utilisé pour l'automatisation antérieure ne disposait pas du droit `database_migrations_write`. L'automatisation SQL a donc été retirée pour éviter de présenter une installation échouée comme réussie.
 
-Si le déploiement automatique n'est pas disponible, utiliser le SQL Editor dans l'ordre : `001_initial_schema.sql`, `002_confirm_subscription_payment.sql`, `003_harden_role_policies.sql`, puis `004_three_day_trial_and_entitlements.sql`. Vérifier l'historique des migrations avant de relancer une migration déjà appliquée.
+Secrets requis côté Edge Functions Supabase :
+- `CINETPAY_API_TOKEN` : jeton API CinetPay (test en sandbox, production après validation du compte marchand).
+- `APP_ORIGIN=https://angekragb234.github.io`
+- `APP_URL=https://angekragb234.github.io/Kingkad-btp`
+- `CINETPAY_API_BASE_URL=https://api.cinetpay.net` pour sandbox ou `https://api.cinetpay.co` pour production.
+
+Les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` sont fournies par Supabase dans l'environnement Edge Functions. Ne jamais les copier dans le frontend.
 
 Configurer également les secrets serveur des fonctions dans Supabase. Les variables système `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` sont fournies par Supabase dans l'environnement Edge Functions.
 
