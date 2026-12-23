@@ -83,11 +83,24 @@ Deno.serve(async (req) => {
   const checkoutUrl = providerBody.paymentUrl ?? providerBody.payment_url ??
     providerBody.data?.paymentUrl ?? providerBody.data?.payment_url ??
     providerBody.checkout_url ?? providerBody.data?.checkout_url;
-  if (!checkoutUrl || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
-    return json({ error: "Réponse du prestataire sans lien de paiement exploitable. Contacter le support technique.", reference }, 502);
+  const notifyToken = providerBody.notify_token ?? providerBody.notifyToken ??
+    providerBody.data?.notify_token ?? providerBody.data?.notifyToken;
+  if (!checkoutUrl || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://") ||
+      typeof notifyToken !== "string" || !notifyToken.trim()) {
+    await adminClient.from("payment_transactions")
+      .update({ status: "failed", provider_payload: providerBody })
+      .eq("provider_reference", reference).eq("status", "pending");
+    return json({
+      error: "Réponse CinetPay incomplète : lien de paiement ou jeton de notification absent. Aucun paiement ne doit être lancé.",
+      reference,
+    }, 502);
   }
 
-  await adminClient.from("payment_transactions").update({ checkout_url: checkoutUrl, provider_payload: providerBody })
-    .eq("provider_reference", reference);
+  const { error: updateError } = await adminClient.from("payment_transactions")
+    .update({ checkout_url: checkoutUrl, provider_payload: providerBody })
+    .eq("provider_reference", reference).eq("status", "pending");
+  if (updateError) {
+    return json({ error: "Impossible d'enregistrer les informations de paiement de façon sécurisée.", reference }, 500);
+  }
   return json({ reference, checkout_url: checkoutUrl, amount_xof: plan.monthly_price_xof, status: "pending" });
 });
