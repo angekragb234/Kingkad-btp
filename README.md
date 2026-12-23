@@ -37,8 +37,7 @@ URL API : `https://bfusxuelcbqljmrzjpmp.supabase.co`
 Le dépôt contient le workflow `.github/workflows/supabase-deploy.yml`. Après configuration des secrets GitHub, chaque modification de `supabase/**` sur `main` déclenche l'application des migrations puis le déploiement des Edge Functions.
 
 Dans GitHub → Settings → Secrets and variables → Actions, configurer :
-- `SUPABASE_ACCESS_TOKEN` : jeton personnel Supabase avec accès au projet.
-- `SUPABASE_DB_URL` : chaîne PostgreSQL complète copiée dans Supabase → Connect → **Session pooler** (port 5432). Utiliser le pooler partagé IPv4, pas l'adresse directe `db.<project-ref>.supabase.co`, car GitHub Actions ne prend pas en charge la connexion IPv6 directe. Remplacer le mot de passe dans la chaîne et encoder les caractères réservés en URL.
+- `SUPABASE_ACCESS_TOKEN` : jeton personnel Supabase limité au projet KINGKAD, avec les permissions **Database → Migrations → Write** (`database_migrations_write`), **Edge Functions → Write**, et **Project settings → Read** si requis par le déploiement CLI. Le workflow utilise l'API de gestion Supabase pour appliquer les migrations : aucun `SUPABASE_DB_URL` n'est nécessaire.
 - `CINETPAY_API_TOKEN`, `APP_ORIGIN` et `APP_URL` comme secrets Edge Functions côté Supabase.
 
 Le workflow applique les migrations `001` à `004` dans l'ordre et déploie les trois fonctions. Ne pas exécuter également `schema.sql` à la main sur une base neuve avant les migrations : `001_initial_schema.sql` installe déjà le schéma initial.
