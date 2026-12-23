@@ -48,7 +48,9 @@ Deno.serve(async (req) => {
     .select("id,name,monthly_price_xof,active").eq("id", input.plan_id).eq("active", true).single();
   if (planError || !plan || plan.monthly_price_xof <= 0) return json({ error: "Formule payante introuvable" }, 404);
 
-  const reference = "KK-" + crypto.randomUUID();
+  // CinetPay limits merchant_transaction_id to 30 characters.
+  // 28 hexadecimal characters after the KK prefix keep 112 bits of randomness.
+  const reference = "KK" + crypto.randomUUID().replaceAll("-", "").slice(0, 28);
   const { error: insertError } = await adminClient.from("payment_transactions").insert({
     organization_id: input.organization_id, plan_id: plan.id, provider: "cinetpay",
     provider_reference: reference, amount_xof: plan.monthly_price_xof, status: "pending",
