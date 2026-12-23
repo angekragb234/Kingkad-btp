@@ -72,7 +72,11 @@ Deno.serve(async (req) => {
     return json({ error: "Le prestataire n'a pas accepté la demande de paiement", details: providerBody }, 502);
   }
 
-  const checkoutUrl = providerBody.payment_url ?? providerBody.data?.payment_url ?? providerBody.data?.paymentUrl ?? providerBody.checkout_url;
+  // CinetPay API Direct documents a camelCase paymentUrl response.
+  // Keep compatible fallbacks for older/alternate response envelopes.
+  const checkoutUrl = providerBody.paymentUrl ?? providerBody.payment_url ??
+    providerBody.data?.paymentUrl ?? providerBody.data?.payment_url ??
+    providerBody.checkout_url ?? providerBody.data?.checkout_url;
   if (!checkoutUrl || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
     return json({ error: "Réponse du prestataire sans lien de paiement exploitable. Contacter le support technique.", reference }, 502);
   }
