@@ -211,6 +211,13 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   window.kingkadCloudLoad = async () => {
     const sb=connect(), orgId=localStorage.getItem("kingkad-active-org");
     if(!sb||!orgId)return;
+    // Normalize local IDs before merging so locally created records can be
+    // safely upserted to the cloud without losing their project links.
+    normalizeLocalIds();
+    const mergeById=(cloudRows,localRows)=>{
+      const cloudIds=new Set(cloudRows.map(row=>row.id));
+      return [...cloudRows,...localRows.filter(row=>!cloudIds.has(row.id))];
+    };
     const tables=await Promise.all(["projects","quotes","expenses","tasks"].map(t=>sb.from(t).select("*").eq("organization_id",orgId)));
     const err=tables.find(x=>x.error)?.error;if(err)throw err;
     const [p,q,e,t]=tables.map(x=>x.data||[]);
@@ -221,12 +228,19 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     if(!p.length&&!q.length&&!e.length&&!t.length) { await window.kingkadCloudSync();return; }
     // Merge table-by-table: an empty cloud table must never erase local-only work.
     // This protects projects, quotes, expenses or tasks when only some tables have synced.
-    if(p.length) db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
-    if(q.length) db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),createdAt:x.created_at||new Date().toISOString(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
-    if(e.length) db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
-    if(t.length) db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
+    const cloudProjects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
+    const cloudQuotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),createdAt:x.created_at||new Date().toISOString(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
+    const cloudExpenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
+    const cloudTasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
+    // Keep local-only rows as well as cloud rows. Cloud versions win on ID
+    // conflicts; local rows are uploaded immediately after the merge.
+    db.projects=mergeById(cloudProjects,db.projects);
+    db.quotes=mergeById(cloudQuotes,db.quotes);
+    db.expenses=mergeById(cloudExpenses,db.expenses);
+    db.tasks=mergeById(cloudTasks,db.tasks);
     localStorage.setItem(KEY,JSON.stringify(db));render();
-    $("saveState").textContent="Données chargées depuis le cloud ✓";
+    await window.kingkadCloudSync();
+    $("saveState").textContent="Cloud synchronisé — données locales conservées ✓";
   };
   async function establishWorkspace(sb, user) {
     const {data: member, error} = await sb.from("organization_members")
