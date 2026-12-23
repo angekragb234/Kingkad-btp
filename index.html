@@ -123,7 +123,7 @@ function projectName(id){return db.projects.find(p=>p.id===id)?.name||'—'}
 function render(){let spent=db.expenses.reduce((a,x)=>a+(Number(x.amount)||0),0),budget=db.projects.reduce((a,x)=>a+(Number(x.budget)||0),0);
 mProjects.textContent=db.projects.length;mBudget.textContent=money(budget);mSpent.textContent=money(spent);mQuotes.textContent=db.quotes.length;
 projectsRows.innerHTML=db.projects.length?db.projects.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.client||'—')+'</td><td>'+esc(p.location||'—')+'</td><td>'+money(p.budget)+'</td><td><span class="pill">'+esc(p.status||'En préparation')+'</span></td><td><button class="btn danger" onclick="del(\'projects\',\''+p.id+'\')">Supprimer</button></td></tr>').join(''):empty;
-quotesRows.innerHTML=db.quotes.length?db.quotes.map(q=>'<tr><td>'+esc(q.ref||'DEV-'+q.id.slice(-5))+'</td><td>'+esc(q.object)+'</td><td>'+esc(q.client||'—')+'</td><td><b>'+money(q.total)+'</b></td><td>'+new Date(Number(q.id)).toLocaleDateString('fr-FR')+'</td><td><button class="btn danger" onclick="del(\'quotes\',\''+q.id+'\')">Supprimer</button></td></tr>').join(''):empty;
+quotesRows.innerHTML=db.quotes.length?db.quotes.map(q=>'<tr><td>'+esc(q.ref||'DEV-'+q.id.slice(-5))+'</td><td>'+esc(q.object)+'</td><td>'+esc(q.client||'—')+'</td><td><b>'+money(q.total)+'</b></td><td>'+new Date(q.createdAt||Number(q.id)).toLocaleDateString('fr-FR')+'</td><td><button class="btn danger" onclick="del(\'quotes\',\''+q.id+'\')">Supprimer</button></td></tr>').join(''):empty;
 expensesRows.innerHTML=db.expenses.length?db.expenses.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(projectName(x.project))+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.label)+'</td><td><b>'+money(x.amount)+'</b></td><td><button class="btn danger" onclick="del(\'expenses\',\''+x.id+'\')">Supprimer</button></td></tr>').join(''):empty;
 tasksRows.innerHTML=db.tasks.length?db.tasks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(projectName(x.project))+'</td><td>'+esc(x.start||'—')+'</td><td>'+esc(x.end||'—')+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td><button class="btn danger" onclick="del(\'tasks\',\''+x.id+'\')">Supprimer</button></td></tr>').join(''):empty;
 recentProjects.innerHTML=db.projects.length?'<div class="table-wrap"><table><tbody>'+db.projects.slice(-5).reverse().map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+money(p.budget)+'</td><td><span class="pill">'+esc(p.status||'En préparation')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucun chantier. Créez votre premier chantier.</div>';
@@ -177,7 +177,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   function normalizeLocalIds() {
     const remap = new Map();
     for (const item of db.projects) if (!validUuid(item.id)) { const next=crypto.randomUUID();remap.set(item.id,next);item.id=next; }
-    for (const item of db.quotes) { if (!validUuid(item.id)) item.id=crypto.randomUUID(); if (!validUuid(item.itemId)) item.itemId=crypto.randomUUID(); }
+    for (const item of db.quotes) { if (!item.createdAt) { const legacyDate=Number(item.id); item.createdAt=Number.isFinite(legacyDate)&&legacyDate>0?new Date(legacyDate).toISOString():new Date().toISOString(); } if (!validUuid(item.id)) item.id=crypto.randomUUID(); if (!validUuid(item.itemId)) item.itemId=crypto.randomUUID(); }
     for (const item of db.expenses) if (!validUuid(item.id)) item.id=crypto.randomUUID();
     for (const item of db.tasks) if (!validUuid(item.id)) item.id=crypto.randomUUID();
     for (const group of [db.quotes,db.expenses,db.tasks]) for (const item of group) if(remap.has(item.project)) item.project=remap.get(item.project);
@@ -222,7 +222,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     // Merge table-by-table: an empty cloud table must never erase local-only work.
     // This protects projects, quotes, expenses or tasks when only some tables have synced.
     if(p.length) db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
-    if(q.length) db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
+    if(q.length) db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),createdAt:x.created_at||new Date().toISOString(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
     if(e.length) db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
     if(t.length) db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
     localStorage.setItem(KEY,JSON.stringify(db));render();
