@@ -35,12 +35,25 @@ Deno.serve(async (req) => {
     await admin.from("organizations").delete().eq("id", org.id);
     return json({ error: "Création du propriétaire impossible" }, 500);
   }
+  const trialStartedAt = new Date();
+  const trialEndsAt = new Date(trialStartedAt.getTime() + 3 * 24 * 60 * 60 * 1000);
   const { error: subError } = await admin.from("subscriptions").insert({
-    organization_id: org.id, plan_id: "free", status: "active",
+    organization_id: org.id,
+    plan_id: "starter",
+    status: "trialing",
+    current_period_start: trialStartedAt.toISOString(),
+    current_period_end: trialEndsAt.toISOString(),
   });
   if (subError) {
     await admin.from("organizations").delete().eq("id", org.id);
-    return json({ error: "Initialisation de l'abonnement impossible" }, 500);
+    return json({ error: "Initialisation de l'essai gratuit impossible" }, 500);
   }
-  return json({ organization: org, role: "owner", plan: "free" }, 201);
+  return json({
+    organization: org,
+    role: "owner",
+    plan: "starter",
+    subscription_status: "trialing",
+    trial_days: 3,
+    trial_ends_at: trialEndsAt.toISOString(),
+  }, 201);
 });
