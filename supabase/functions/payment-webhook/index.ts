@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   const cinetpayToken = Deno.env.get("CINETPAY_API_TOKEN");
   const cinetpayBaseUrl = Deno.env.get("CINETPAY_API_BASE_URL") ?? "https://api.cinetpay.co";
   if (!["https://api.cinetpay.co", "https://api.cinetpay.net"].includes(cinetpayBaseUrl)) {
-    return json({ error: "URL API CinetPay non autorisée" }, 500);
+    return reply({ error: "URL API CinetPay non autorisée" }, 500);
   }
   if (!supabaseUrl || !serviceKey || !cinetpayToken) {
     return reply({ error: "Configuration serveur incomplète" }, 503);
