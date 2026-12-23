@@ -1,13 +1,9 @@
 -- KINGKAD BTP: 3-day paid-plan trial and server-side write entitlement.
 -- Apply after migrations 001, 002 and 003.
 
--- Existing free workspaces receive one transition trial from deployment.
-update public.subscriptions
-set plan_id = 'starter',
-    status = 'trialing',
-    current_period_start = now(),
-    current_period_end = now() + interval '3 days'
-where plan_id = 'free' and status = 'active';
+-- Do not silently change existing customer subscriptions during deployment.
+-- New workspaces receive their 3-day trial through create-organization.
+-- Existing workspaces keep their current state until an explicit migration decision.
 
 -- Central entitlement check. Expired or missing subscriptions are read-only.
 create or replace function public.is_org_subscription_writable(target_org uuid)
