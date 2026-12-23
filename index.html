@@ -266,23 +266,36 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     if (result !== "return") return;
     $("paymentStatus").textContent = "Retour du guichet reçu. Vérification sécurisée du paiement en cours…";
     const orgId = localStorage.getItem("kingkad-active-org");
-    if (!sb || !orgId) {
-      $("paymentStatus").textContent = "Retour de paiement reçu. Connectez-vous pour vérifier l'activation de votre abonnement.";
+    const reference = params.get("reference");
+    if (!sb || !orgId || !reference) {
+      $("paymentStatus").textContent = "Retour de paiement reçu. Connectez-vous pour vérifier la transaction.";
       return;
     }
     for (let attempt = 0; attempt < 10; attempt++) {
-      const {data: subscription, error} = await sb.from("subscriptions")
-        .select("plan_id,status,current_period_end")
-        .eq("organization_id", orgId).maybeSingle();
-      if (error) {
+      const {data: payment, error: paymentError} = await sb.from("payment_transactions")
+        .select("status").eq("organization_id", orgId).eq("provider_reference", reference).maybeSingle();
+      if (paymentError) {
         $("paymentStatus").textContent = "Paiement reçu, mais vérification temporairement indisponible. Ne relancez pas un second paiement avant contrôle.";
         return;
       }
-      const end = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
-      if (subscription?.status === "active" && end && end > new Date()) {
-        $("paymentStatus").textContent = "Paiement confirmé par KINGKAD. Votre abonnement est actif jusqu'au "+end.toLocaleString("fr-FR")+".";
-        window.history.replaceState({}, "", window.location.pathname);
+      if (payment?.status === "failed" || payment?.status === "cancelled") {
+        $("paymentStatus").textContent = "CinetPay confirme que le paiement a échoué. Votre abonnement n'a pas été activé.";
         return;
+      }
+      if (payment?.status === "succeeded") {
+        const {data: subscription, error} = await sb.from("subscriptions")
+          .select("status,current_period_end")
+          .eq("organization_id", orgId).maybeSingle();
+        if (error) {
+          $("paymentStatus").textContent = "Paiement confirmé, mais lecture de l'abonnement impossible. Contactez l'assistance KINGKAD.";
+          return;
+        }
+        const end = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+        if (subscription?.status === "active" && end && end > new Date()) {
+          $("paymentStatus").textContent = "Paiement confirmé par CinetPay et enregistré par KINGKAD. Votre abonnement est actif jusqu'au "+end.toLocaleString("fr-FR")+".";
+          window.history.replaceState({}, "", window.location.pathname);
+          return;
+        }
       }
       await new Promise(resolve => setTimeout(resolve, 3000));
     }
