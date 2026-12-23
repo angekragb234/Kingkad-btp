@@ -1,0 +1,48 @@
+name: Validate KINGKAD BTP
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/kingkad-3-day-trial]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline JavaScript in index.html
+        run: |
+          mkdir -p /tmp/kingkad-inline
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, flags=re.I)
+          inline = [s for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript blocks found")
+          for i, script in enumerate(inline, 1):
+              pathlib.Path(f"/tmp/kingkad-inline/script-{i}.js").write_text(script, encoding="utf-8")
+          print(f"Found {len(inline)} inline JavaScript blocks")
+          PY
+          for file in /tmp/kingkad-inline/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+  edge-functions-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/create-organization/index.ts supabase/functions/create-payment/index.ts supabase/functions/payment-webhook/index.ts

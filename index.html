@@ -81,7 +81,7 @@
 </section>
 <section class="section" id="subscriptions">
 <div class="pagehead"><div><h1>Abonnements KINGKAD</h1><p>Choisissez la formule adaptée à votre activité BTP.</p></div></div>
-<div class="notice"><b>Ouverture commerciale en préparation.</b> Les tarifs ci-dessous sont proposés à titre indicatif. Les paiements Wave, Orange Money et Visa ne sont pas encore activés : aucun prélèvement ne sera effectué depuis cette page.</div>
+<div class="notice"><b>Essai gratuit de 3 jours.</b> Après création de votre espace cloud, vous bénéficiez de la formule Professionnel pendant 3 jours. À la fin de l’essai, un abonnement payant sera nécessaire pour continuer à enregistrer et modifier vos données. Les paiements CinetPay restent en phase de configuration et de test : aucun prélèvement ne sera effectué tant que le service ne sera pas activé.</div>
 <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
 <div class="card"><div class="metric-label">DÉCOUVERTE</div><div class="metric">Gratuit</div><p class="metric-note">Pour commencer et tester l'outil.</p><ul><li>1 chantier</li><li>1 utilisateur</li><li>Gestion de base</li></ul><span class="pill">Formule gratuite prévue</span></div>
 <div class="card"><div class="metric-label">PROFESSIONNEL</div><div class="metric">5 000 F</div><p class="metric-note">FCFA / mois</p><ul><li>Jusqu'à 10 chantiers</li><li>3 utilisateurs</li><li>Devis, dépenses, planning et rapports</li></ul><button class="btn" onclick="kingkadPay('starter')">S'abonner</button></div>
@@ -103,7 +103,7 @@ let db=JSON.parse(localStorage.getItem(KEY)||'{"projects":[],"quotes":[],"expens
 let currentForm='';
 const money=n=>new Intl.NumberFormat('fr-FR').format(Number(n)||0)+' FCFA';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render();document.getElementById('saveState').textContent='Enregistré sur cet appareil ✓';if(window.kingkadCloudSync)window.kingkadCloudSync().catch(e=>{const s=document.getElementById('saveState');s.textContent='Sauvegarde cloud en attente';console.warn('KINGKAD cloud sync:',e.message)})};
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render();const s=document.getElementById('saveState');s.textContent='Enregistré sur cet appareil ✓';if(window.kingkadCloudSync)window.kingkadCloudSync().catch(e=>{s.textContent='Non synchronisé : copie locale conservée';console.error('KINGKAD cloud sync failed:',e);const status=document.getElementById('paymentStatus');if(status)status.textContent='Attention : les données sont conservées sur cet appareil, mais la sauvegarde cloud a échoué. Vérifiez la connexion et les droits de votre abonnement.'})};
 const empty='<tr><td colspan="6" class="empty">Aucune donnée pour le moment.</td></tr>';
 function go(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.getElementById('topTitle').textContent=document.querySelector('[data-page="'+page+'"]').textContent.trim();if(page==='reports')renderReport()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
@@ -117,7 +117,7 @@ document.getElementById('formTitle').textContent=title;
 document.getElementById('formFields').innerHTML=fields.map(f=>{let [n,l,t,extra]=f,html='';if(t==='select')html='<select name="'+n+'">'+extra.map(v=>'<option>'+v+'</option>').join('')+'</select>';else if(t==='select-project')html='<select name="'+n+'"><option value="">— Aucun —</option>'+projectOpts+'</select>';else html='<input name="'+n+'" type="'+t+'" '+(extra===1?'required':'')+' '+(t==='number'?'min="0" step="any"':'')+'>';return '<div class="field '+(extra===1?'full':'')+'"><label>'+l+'</label>'+html+'</div>'}).join('');
 document.getElementById('modal').style.display='flex';}
 function closeForm(){document.getElementById('modal').style.display='none'}
-document.getElementById('dataForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());d.id=Date.now().toString();if(currentForm==='project')db.projects.push(d);if(currentForm==='quote'){d.total=(Number(d.qty)||0)*(Number(d.unit)||0)*(1+(Number(d.tax)||0)/100);db.quotes.push(d)}if(currentForm==='expense')db.expenses.push(d);if(currentForm==='task')db.tasks.push(d);closeForm();e.target.reset();save()});
+document.getElementById('dataForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());d.id=Date.now().toString();if(currentForm==='project')db.projects.push(d);if(currentForm==='quote'){d.total=(Number(d.qty)||0)*(Number(d.unit)||0)*(1+(Number(d.tax)||0)/100);d.itemId=crypto.randomUUID();db.quotes.push(d)}if(currentForm==='expense')db.expenses.push(d);if(currentForm==='task')db.tasks.push(d);closeForm();e.target.reset();save()});
 function del(type,id){if(confirm('Supprimer cet élément ?')){const table={projects:'projects',quotes:'quotes',expenses:'expenses',tasks:'tasks'}[type];const orgId=localStorage.getItem('kingkad-active-org');if(table&&orgId){const pending=JSON.parse(localStorage.getItem('kingkad-cloud-deletions')||'[]');pending.push({table,id,orgId});localStorage.setItem('kingkad-cloud-deletions',JSON.stringify(pending));}db[type]=db[type].filter(x=>x.id!==id);save()}}
 function projectName(id){return db.projects.find(p=>p.id===id)?.name||'—'}
 function render(){let spent=db.expenses.reduce((a,x)=>a+(Number(x.amount)||0),0),budget=db.projects.reduce((a,x)=>a+(Number(x.budget)||0),0);
@@ -177,7 +177,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   function normalizeLocalIds() {
     const remap = new Map();
     for (const item of db.projects) if (!validUuid(item.id)) { const next=crypto.randomUUID();remap.set(item.id,next);item.id=next; }
-    for (const item of db.quotes) if (!validUuid(item.id)) item.id=crypto.randomUUID();
+    for (const item of db.quotes) { if (!validUuid(item.id)) item.id=crypto.randomUUID(); if (!validUuid(item.itemId)) item.itemId=crypto.randomUUID(); }
     for (const item of db.expenses) if (!validUuid(item.id)) item.id=crypto.randomUUID();
     for (const item of db.tasks) if (!validUuid(item.id)) item.id=crypto.randomUUID();
     for (const group of [db.quotes,db.expenses,db.tasks]) for (const item of group) if(remap.has(item.project)) item.project=remap.get(item.project);
@@ -198,9 +198,10 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     normalizeLocalIds();
     const projects=db.projects.map(p=>({id:p.id,organization_id:orgId,name:p.name,client_name:p.client||null,location:p.location||null,budget:Number(p.budget)||0,start_date:p.start||null,end_date:p.end||null,status:p.status||"En préparation"}));
     const quotes=db.quotes.map(q=>({id:q.id,organization_id:orgId,project_id:q.project||null,reference:q.ref||null,object:q.object,client_name:q.client||null,tax_percent:Number(q.tax)||0,total:Number(q.total)||0}));
+    const quoteItems=db.quotes.map(q=>({id:q.itemId,quote_id:q.id,description:q.object||"Ligne de devis",unit:"u",quantity:Number(q.qty)||1,unit_price:Number(q.unit)||0,sort_order:0}));
     const expenses=db.expenses.map(x=>({id:x.id,organization_id:orgId,project_id:x.project||null,expense_date:x.date||new Date().toISOString().slice(0,10),category:x.category||"Autre",description:x.label,amount:Number(x.amount)||0}));
     const tasks=db.tasks.map(x=>({id:x.id,organization_id:orgId,project_id:x.project||null,name:x.name,start_date:x.start||null,due_date:x.end||null,status:x.status||"À faire"}));
-    for(const [table,rows] of [["projects",projects],["quotes",quotes],["expenses",expenses],["tasks",tasks]]) {
+    for(const [table,rows] of [["projects",projects],["quotes",quotes],["quote_items",quoteItems],["expenses",expenses],["tasks",tasks]]) {
       if(rows.length){const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error;}
     }
     await syncCloudDeletions(sb,orgId);
@@ -213,9 +214,13 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     const tables=await Promise.all(["projects","quotes","expenses","tasks"].map(t=>sb.from(t).select("*").eq("organization_id",orgId)));
     const err=tables.find(x=>x.error)?.error;if(err)throw err;
     const [p,q,e,t]=tables.map(x=>x.data||[]);
+    const quoteIds=q.map(x=>x.id);
+    const quoteItemsResult=quoteIds.length?await sb.from("quote_items").select("*").in("quote_id",quoteIds):{data:[],error:null};
+    if(quoteItemsResult.error)throw quoteItemsResult.error;
+    const quoteItems=quoteItemsResult.data||[];
     if(!p.length&&!q.length&&!e.length&&!t.length) { await window.kingkadCloudSync();return; }
     db.projects=p.map(x=>({id:x.id,name:x.name,client:x.client_name||"",location:x.location||"",budget:String(x.budget||0),start:x.start_date||"",end:x.end_date||"",status:x.status}));
-    db.quotes=q.map(x=>({id:x.id,ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),total:Number(x.total)||0}));
+    db.quotes=q.map(x=>{const item=quoteItems.find(y=>y.quote_id===x.id);return {id:x.id,itemId:item?.id||crypto.randomUUID(),ref:x.reference||"",object:x.object,client:x.client_name||"",project:x.project_id||"",tax:String(x.tax_percent||0),qty:String(item?.quantity||1),unit:String(item?.unit_price||0),total:Number(x.total)||0};});
     db.expenses=e.map(x=>({id:x.id,project:x.project_id||"",date:x.expense_date,category:x.category,label:x.description,amount:String(x.amount)}));
     db.tasks=t.map(x=>({id:x.id,project:x.project_id||"",name:x.name,start:x.start_date||"",end:x.due_date||"",status:x.status}));
     localStorage.setItem(KEY,JSON.stringify(db));render();
@@ -227,8 +232,18 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     if (error) throw new Error("Compte connecté, mais lecture de l'espace impossible. Vérifiez le schéma et les politiques RLS.");
     if (member) {
       localStorage.setItem("kingkad-active-org", member.organization_id);
+      const {data: subscription, error: subscriptionError} = await sb.from("subscriptions")
+        .select("plan_id,status,current_period_end")
+        .eq("organization_id", member.organization_id).maybeSingle();
+      if (subscriptionError) throw new Error("Espace trouvé, mais lecture de l'abonnement impossible : "+subscriptionError.message);
       await window.kingkadCloudLoad();
-      return "Connexion réussie. Espace entreprise et données cloud chargés ("+member.role+").";
+      if (!subscription) return "Connexion réussie. Espace cloud chargé, mais aucun abonnement n'est associé : contactez l'assistance KINGKAD.";
+      const endDate = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
+      const dateLabel = endDate && !Number.isNaN(endDate.getTime()) ? endDate.toLocaleString("fr-FR") : "date non définie";
+      const expired = !endDate || endDate <= new Date() || !["trialing","active"].includes(subscription.status);
+      const planLabel = subscription.plan_id === "starter" ? "Professionnel" : subscription.plan_id === "business" ? "Entreprise" : subscription.plan_id === "premium" ? "Entreprise Plus" : subscription.plan_id;
+      const accessLabel = expired ? "Accès en lecture seule ou abonnement à régulariser" : subscription.status === "trialing" ? "Essai gratuit en cours" : "Abonnement actif";
+      return "Connexion réussie. Espace cloud chargé ("+member.role+"). "+planLabel+" — "+accessLabel+". Échéance : "+dateLabel+".";
     }
     const orgName=$("cloudOrg").value.trim();
     if(orgName.length<2) return "Compte connecté. Saisissez le nom de votre entreprise puis reconnectez-vous pour créer l'espace.";
@@ -238,7 +253,53 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
       localStorage.setItem("kingkad-active-org",data.organization.id);
       await window.kingkadCloudSync();
     }
-    return "Compte et espace entreprise créés. Formule Découverte activée.";
+    const trialEnd=data?.trial_ends_at ? new Date(data.trial_ends_at).toLocaleString("fr-FR") : null;
+    return "Compte et espace entreprise créés. Votre essai Professionnel gratuit de 3 jours est activé."+(trialEnd ? " Fin de l’essai : "+trialEnd+"." : "");
+  }
+  async function handlePaymentReturn(sb) {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("payment");
+    if (result === "failed") {
+      $("paymentStatus").textContent = "Le paiement n'a pas abouti ou a été annulé. Votre abonnement n'a pas été activé.";
+      return;
+    }
+    if (result !== "return") return;
+    $("paymentStatus").textContent = "Retour du guichet reçu. Vérification sécurisée du paiement en cours…";
+    const orgId = localStorage.getItem("kingkad-active-org");
+    const reference = params.get("reference");
+    if (!sb || !orgId || !reference) {
+      $("paymentStatus").textContent = "Retour de paiement reçu. Connectez-vous pour vérifier la transaction.";
+      return;
+    }
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const {data: payment, error: paymentError} = await sb.from("payment_transactions")
+        .select("status").eq("organization_id", orgId).eq("provider_reference", reference).maybeSingle();
+      if (paymentError) {
+        $("paymentStatus").textContent = "Paiement reçu, mais vérification temporairement indisponible. Ne relancez pas un second paiement avant contrôle.";
+        return;
+      }
+      if (payment?.status === "failed" || payment?.status === "cancelled") {
+        $("paymentStatus").textContent = "CinetPay confirme que le paiement a échoué. Votre abonnement n'a pas été activé.";
+        return;
+      }
+      if (payment?.status === "succeeded") {
+        const {data: subscription, error} = await sb.from("subscriptions")
+          .select("status,current_period_end")
+          .eq("organization_id", orgId).maybeSingle();
+        if (error) {
+          $("paymentStatus").textContent = "Paiement confirmé, mais lecture de l'abonnement impossible. Contactez l'assistance KINGKAD.";
+          return;
+        }
+        const end = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+        if (subscription?.status === "active" && end && end > new Date()) {
+          $("paymentStatus").textContent = "Paiement confirmé par CinetPay et enregistré par KINGKAD. Votre abonnement est actif jusqu'au "+end.toLocaleString("fr-FR")+".";
+          window.history.replaceState({}, "", window.location.pathname);
+          return;
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+    $("paymentStatus").textContent = "Paiement en cours de confirmation par CinetPay. Votre accès sera activé automatiquement dès validation. Évitez de payer une deuxième fois.";
   }
   $("saveSbConfig").addEventListener("click",()=>{
     const url=$("sbUrl").value.trim().replace(/\/$/,"");
@@ -260,7 +321,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     const {data,error}=await sb.auth.signUp({email,password,options:{data:{organization_name:org}}});
     if(error){say(error.message);return;}
     if(!data.session){say("Compte créé. Vérifiez votre boîte e-mail pour confirmer l'adresse, puis revenez vous connecter.",true);return;}
-    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+    try{say(await establishWorkspace(sb,data.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
   });
   $("cloudLogin").addEventListener("click",async()=>{
     const sb=connect(); if(!sb){say("Configurez d'abord l'URL et la clé publique Supabase.");return;}
@@ -269,7 +330,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     say("Connexion en cours…");
     const {data,error}=await sb.auth.signInWithPassword({email,password});
     if(error){say(error.message);return;}
-    try{say(await establishWorkspace(sb,data.user),true);}catch(e){say(e.message);}
+    try{say(await establishWorkspace(sb,data.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
   });
   $("cloudLogout").addEventListener("click",async()=>{
     const sb=connect();if(!sb){say("Aucune configuration Supabase active.");return;}
@@ -280,7 +341,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   const sb=connect();
   if(sb) sb.auth.getSession().then(async({data})=>{
     if(data.session){
-      try{say(await establishWorkspace(sb,data.session.user),true);}catch(e){say(e.message);}
+      try{say(await establishWorkspace(sb,data.session.user),true);await handlePaymentReturn(sb);}catch(e){say(e.message);}
     }
   });
 })();

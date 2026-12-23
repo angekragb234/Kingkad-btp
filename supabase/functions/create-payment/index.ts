@@ -19,6 +19,10 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const token = Deno.env.get("CINETPAY_API_TOKEN");
+  const cinetpayBaseUrl = Deno.env.get("CINETPAY_API_BASE_URL") ?? "https://api.cinetpay.co";
+  if (!["https://api.cinetpay.co", "https://api.cinetpay.net"].includes(cinetpayBaseUrl)) {
+    return json({ error: "URL API CinetPay non autorisée" }, 500);
+  }
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !token) return json({ error: "Configuration serveur incomplète" }, 503);
 
   const auth = req.headers.get("Authorization");
@@ -52,7 +56,7 @@ Deno.serve(async (req) => {
   if (insertError) return json({ error: "Impossible de créer la transaction" }, 500);
 
   const appUrl = (Deno.env.get("APP_URL") ?? "https://angekragb234.github.io/Kingkad-btp").replace(/\/$/, "");
-  const response = await fetch("https://api.cinetpay.co/v1/payment", {
+  const response = await fetch(`${cinetpayBaseUrl}/v1/payment`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -72,7 +76,11 @@ Deno.serve(async (req) => {
     return json({ error: "Le prestataire n'a pas accepté la demande de paiement", details: providerBody }, 502);
   }
 
-  const checkoutUrl = providerBody.payment_url ?? providerBody.data?.payment_url ?? providerBody.data?.paymentUrl ?? providerBody.checkout_url;
+  // CinetPay API Direct documents a camelCase paymentUrl response.
+  // Keep compatible fallbacks for older/alternate response envelopes.
+  const checkoutUrl = providerBody.paymentUrl ?? providerBody.payment_url ??
+    providerBody.data?.paymentUrl ?? providerBody.data?.payment_url ??
+    providerBody.checkout_url ?? providerBody.data?.checkout_url;
   if (!checkoutUrl || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
     return json({ error: "Réponse du prestataire sans lien de paiement exploitable. Contacter le support technique.", reference }, 502);
   }
