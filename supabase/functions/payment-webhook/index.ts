@@ -98,9 +98,10 @@ Deno.serve(async (req) => {
   if (payment.status === "succeeded") return reply({ received: true, already_processed: true });
   if (payment.status !== "pending") return reply({ received: true, ignored: true });
 
-  // CinetPay's server-side status endpoint is the source of truth.
+  // CinetPay API Direct resolves the canonical status by merchant_transaction_id.
+  // The notification's transaction_id is checked against the canonical response below.
   const verifyResponse = await fetch(
-    `${cinetpayBaseUrl}/v1/payment/${encodeURIComponent(notifiedTransactionId)}`,
+    `${cinetpayBaseUrl}/v1/payment/${encodeURIComponent(reference)}`,
     { method: "GET", headers: { Authorization: `Bearer ${cinetpayToken}`, Accept: "application/json" } },
   );
   const verified = await verifyResponse.json().catch(() => ({}));
