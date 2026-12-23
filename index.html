@@ -227,8 +227,18 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     if (error) throw new Error("Compte connecté, mais lecture de l'espace impossible. Vérifiez le schéma et les politiques RLS.");
     if (member) {
       localStorage.setItem("kingkad-active-org", member.organization_id);
+      const {data: subscription, error: subscriptionError} = await sb.from("subscriptions")
+        .select("plan_id,status,current_period_end")
+        .eq("organization_id", member.organization_id).maybeSingle();
+      if (subscriptionError) throw new Error("Espace trouvé, mais lecture de l'abonnement impossible : "+subscriptionError.message);
       await window.kingkadCloudLoad();
-      return "Connexion réussie. Espace entreprise et données cloud chargés ("+member.role+").";
+      if (!subscription) return "Connexion réussie. Espace cloud chargé, mais aucun abonnement n'est associé : contactez l'assistance KINGKAD.";
+      const endDate = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
+      const dateLabel = endDate && !Number.isNaN(endDate.getTime()) ? endDate.toLocaleString("fr-FR") : "date non définie";
+      const expired = !endDate || endDate <= new Date() || !["trialing","active"].includes(subscription.status);
+      const planLabel = subscription.plan_id === "starter" ? "Professionnel" : subscription.plan_id === "business" ? "Entreprise" : subscription.plan_id === "premium" ? "Entreprise Plus" : subscription.plan_id;
+      const accessLabel = expired ? "Accès en lecture seule ou abonnement à régulariser" : subscription.status === "trialing" ? "Essai gratuit en cours" : "Abonnement actif";
+      return "Connexion réussie. Espace cloud chargé ("+member.role+"). "+planLabel+" — "+accessLabel+". Échéance : "+dateLabel+".";
     }
     const orgName=$("cloudOrg").value.trim();
     if(orgName.length<2) return "Compte connecté. Saisissez le nom de votre entreprise puis reconnectez-vous pour créer l'espace.";
